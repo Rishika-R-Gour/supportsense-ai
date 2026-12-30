@@ -201,6 +201,9 @@ resource "aws_ecs_task_definition" "api" {
         { name = "SUPPORTSENSE_TRACES_SAMPLE_RATE", value = "0.1" },
         { name = "LANGFUSE_BASE_URL", value = "https://us.cloud.langfuse.com" },
         { name = "UPLOAD_BUCKET", value = aws_s3_bucket.uploads.id },
+        { name = "CHROMA_URL", value = local.chroma_url },
+        { name = "SUPPORTSENSE_EMBEDDING_PROVIDER", value = var.embedding_provider },
+        { name = "SUPPORTSENSE_AGENT_LLM_PROVIDER", value = var.agent_llm_provider },
         {
           name  = "REDIS_URL"
           value = "rediss://${aws_elasticache_replication_group.redis.primary_endpoint_address}:6379/0"
@@ -232,8 +235,16 @@ resource "aws_ecs_task_definition" "api" {
           valueFrom = "${aws_secretsmanager_secret.application.arn}:TOOL_API_TOKEN::"
         },
         {
-          name      = "CHROMA_URL"
-          valueFrom = "${aws_secretsmanager_secret.application.arn}:CHROMA_URL::"
+          name      = "GEMINI_API_KEY"
+          valueFrom = "${aws_secretsmanager_secret.application.arn}:GEMINI_API_KEY::"
+        },
+        {
+          name      = "ANTHROPIC_API_KEY"
+          valueFrom = "${aws_secretsmanager_secret.application.arn}:ANTHROPIC_API_KEY::"
+        },
+        {
+          name      = "OPENAI_API_KEY"
+          valueFrom = "${aws_secretsmanager_secret.application.arn}:OPENAI_API_KEY::"
         },
         {
           name      = "SENTRY_DSN"

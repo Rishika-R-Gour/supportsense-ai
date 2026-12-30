@@ -13,7 +13,12 @@ from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
 from supportsense import __version__
-from supportsense.agent import SupportAgent
+from supportsense.agent import (
+    PROMPT_VERSION,
+    RULES_MODEL,
+    SupportAgent,
+    tool_result_answer,
+)
 from supportsense.analysis_persistence import (
     persist_analysis,
     persisted_analysis_chat,
@@ -80,7 +85,7 @@ from supportsense.rollout import RolloutPolicy, RolloutStage
 from supportsense.security import Principal, Role, authenticate, require_role
 from supportsense.service import analysis_service
 from supportsense.tickets import ticket_service
-from supportsense.tooling import tool_executor
+from supportsense.tooling import ToolResult, tool_executor
 from supportsense.tracing import configure_error_monitoring
 from supportsense.vector_store import vector_store
 
@@ -472,25 +477,7 @@ def execute_tool(
         idempotency_key=payload.idempotency_key,
         approval_id=payload.approval_id,
     )
-    tool_log = session.get(ToolLog, result.tool_log_id)
-    record_audit(
-        session,
-        event_type="tool.executed",
-        tenant_id=principal.tenant_id,
-        actor_id=principal.subject,
-        request_id=request.state.request_id,
-        resource_id=result.tool_log_id,
-        outcome=result.status,
-        attributes={
-            "tool_name": tool_name,
-            "risk_level": result.risk_level,
-            "approval_id": result.approval_id,
-            "error_code": result.error_code,
-            "arguments": redact_payload(tool_log.arguments if tool_log else {}),
-            "result": redact_payload(tool_log.result if tool_log else None),
-            "latency_ms": tool_log.latency_ms if tool_log else None,
-        },
-    )
+    _audit_tool_call(request, session, principal, result, trigger="direct")
     return ToolCallResponse(**result.__dict__)
 
 
@@ -506,13 +493,16 @@ def decide_approval(
     principal: Principal = Depends(authenticate),
     session: Session = Depends(get_session),
 ) -> ApprovalResponse:
-    approval = tool_executor.decide_approval(
+    rollout, _ = _tenant_rollout(session, principal.tenant_id)
+    outcome = tool_executor.decide_approval(
         session,
         principal,
         approval_id,
         approved=payload.approved,
         reason=payload.reason,
+        rollout_policy=rollout,
     )
+    approval = outcome.approval
     record_audit(
         session,
         event_type="approval.decided",
@@ -525,19 +515,37 @@ def decide_approval(
             "tool_name": approval.tool_name,
             "requested_arguments": redact_payload(approval.requested_arguments),
             "decision": approval.status,
+            "requested_by": approval.requested_by,
             "reason": redact_payload(approval.reason),
         },
     )
-    return ApprovalResponse(
-        approval_id=approval.id,
-        status=approval.status,
-        tool_name=approval.tool_name,
-        conversation_id=approval.conversation_id,
-        decided_by=approval.decided_by,
-        requested_arguments=approval.requested_arguments,
-        requested_by=approval.requested_by,
-        reason=approval.reason,
-        created_at=approval.created_at,
+    if outcome.execution:
+        _audit_tool_call(
+            request, session, principal, outcome.execution, trigger="approval"
+        )
+        answer, citation = tool_result_answer(outcome.execution)
+        conversation_service.add_message(
+            session,
+            principal,
+            approval.conversation_id,
+            role="assistant" if rollout.customer_visible else "assistant_internal",
+            content=answer,
+            citations=[{"reference": citation}],
+            tool_calls=[
+                {
+                    "tool_log_id": outcome.execution.tool_log_id,
+                    "tool_name": outcome.execution.tool_name,
+                    "status": outcome.execution.status,
+                    "risk_level": outcome.execution.risk_level,
+                }
+            ],
+            model=RULES_MODEL,
+            prompt_version=PROMPT_VERSION,
+        )
+    return _approval_response(
+        approval,
+        execution=outcome.execution,
+        requires_resubmission=outcome.requires_resubmission,
     )
 
 
@@ -559,20 +567,7 @@ def list_approvals(
     approvals = session.scalars(
         statement.order_by(Approval.created_at.desc()).limit(limit)
     ).all()
-    return [
-        ApprovalResponse(
-            approval_id=approval.id,
-            status=approval.status,
-            tool_name=approval.tool_name,
-            conversation_id=approval.conversation_id,
-            decided_by=approval.decided_by,
-            requested_arguments=approval.requested_arguments,
-            requested_by=approval.requested_by,
-            reason=approval.reason,
-            created_at=approval.created_at,
-        )
-        for approval in approvals
-    ]
+    return [_approval_response(approval) for approval in approvals]
 
 
 @app.post(
@@ -601,18 +596,22 @@ def agent_chat(
         idempotency_key=payload.idempotency_key,
     )
     if result.get("escalated"):
-        escalation_service.escalate(
+        reason = result.get("escalation_reason") or "agent_escalation"
+        package = escalation_service.escalate(
             session,
             principal,
             conversation.id,
-            reason=result.get("escalation_reason") or "agent_escalation",
+            reason=reason,
         )
-        ESCALATIONS.labels(result.get("escalation_reason") or "agent_escalation").inc()
+        ESCALATIONS.labels(reason).inc()
+        _audit_escalation(request, session, principal, package, trigger="agent")
     AGENT_OUTCOMES.labels(
         result.get("intent", "unknown"),
         _agent_outcome(result),
     ).inc()
     tool_result = result.get("tool_result")
+    if tool_result:
+        _audit_tool_call(request, session, principal, tool_result, trigger="agent")
     record_audit(
         session,
         event_type="agent.response.created",
@@ -628,10 +627,10 @@ def agent_chat(
             "agent_version_id": agent_version.id if agent_version else None,
             "agent_version": agent_version.version if agent_version else None,
             "prompt_version": (
-                agent_version.prompt_version
-                if agent_version
-                else "supportsense-agent-v2"
+                agent_version.prompt_version if agent_version else PROMPT_VERSION
             ),
+            "model": result.get("model"),
+            "cost_usd": result.get("cost_usd"),
             "rollout_stage": rollout.stage.value,
             "intent": result.get("intent"),
             "citation_count": len(result.get("citations", [])),
@@ -697,6 +696,10 @@ def agent_assist(
         idempotency_key=payload.idempotency_key,
     )
     tool_result = result.get("tool_result")
+    if tool_result:
+        _audit_tool_call(
+            request, session, principal, tool_result, trigger="agent_assist"
+        )
     record_audit(
         session,
         event_type="agent_assist.suggestion.created",
@@ -712,6 +715,8 @@ def agent_assist(
             "intent": result.get("intent"),
             "tool_name": result.get("tool_name"),
             "tool_executed": bool(tool_result),
+            "model": result.get("model"),
+            "cost_usd": result.get("cost_usd"),
         },
     )
     return AgentChatResponse(
@@ -746,20 +751,7 @@ def escalate_conversation(
         session, principal, conversation_id, reason=payload.reason
     )
     ESCALATIONS.labels(payload.reason[:80]).inc()
-    record_audit(
-        session,
-        event_type="conversation.escalated",
-        tenant_id=principal.tenant_id,
-        actor_id=principal.subject,
-        request_id=request.state.request_id,
-        resource_id=conversation_id,
-        outcome="human_handoff",
-        attributes={
-            "ticket_id": package.ticket_id,
-            "reason": payload.reason,
-            "tool_count": len(package.tool_history),
-        },
-    )
+    _audit_escalation(request, session, principal, package, trigger="manual")
     return package
 
 
@@ -899,11 +891,27 @@ def list_tickets(
     tags=["tickets"],
 )
 def create_ticket(
+    request: Request,
     payload: TicketCreate,
     principal: Principal = Depends(authenticate),
     session: Session = Depends(get_session),
 ) -> TicketResponse:
-    return ticket_service.response(ticket_service.create(session, principal, payload))
+    ticket = ticket_service.create(session, principal, payload)
+    record_audit(
+        session,
+        event_type="ticket.created",
+        tenant_id=principal.tenant_id,
+        actor_id=principal.subject,
+        request_id=request.state.request_id,
+        resource_id=ticket.external_ticket_id,
+        attributes={
+            **private_text_metadata(f"{payload.subject}\n{payload.description}"),
+            "priority": ticket.priority,
+            "category": ticket.category,
+            "customer_id": ticket.customer_id,
+        },
+    )
+    return ticket_service.response(ticket)
 
 
 @app.patch(
@@ -912,14 +920,23 @@ def create_ticket(
     tags=["tickets"],
 )
 def assign_ticket(
+    request: Request,
     ticket_id: str,
     payload: TicketAssignment,
     principal: Principal = Depends(authenticate),
     session: Session = Depends(get_session),
 ) -> TicketResponse:
-    return ticket_service.response(
-        ticket_service.assign(session, principal, ticket_id, payload)
+    ticket = ticket_service.assign(session, principal, ticket_id, payload)
+    record_audit(
+        session,
+        event_type="ticket.assigned",
+        tenant_id=principal.tenant_id,
+        actor_id=principal.subject,
+        request_id=request.state.request_id,
+        resource_id=ticket.external_ticket_id,
+        attributes={"assigned_to": redact_payload(ticket.assigned_to)},
     )
+    return ticket_service.response(ticket)
 
 
 @app.get(
@@ -943,6 +960,7 @@ def get_ticket(
     tags=["evaluations"],
 )
 def run_evaluations(
+    request: Request,
     principal: Principal = Depends(authenticate),
     session: Session = Depends(get_session),
 ) -> EvaluationResponse:
@@ -961,6 +979,20 @@ def run_evaluations(
     )
     session.add(evaluation)
     session.commit()
+    record_audit(
+        session,
+        event_type="evaluation.completed",
+        tenant_id=principal.tenant_id,
+        actor_id=principal.subject,
+        request_id=request.state.request_id,
+        resource_id=evaluation.id,
+        outcome=evaluation.status,
+        attributes={
+            "suite": evaluation.suite,
+            "cases": result["metrics"]["cases"],
+            "pass_rate": result["metrics"]["pass_rate"],
+        },
+    )
     return EvaluationResponse(
         evaluation_id=evaluation.id,
         suite=evaluation.suite,
@@ -977,6 +1009,7 @@ def run_evaluations(
     tags=["memory"],
 )
 def remember_customer_preference(
+    request: Request,
     payload: MemoryUpsert,
     principal: Principal = Depends(authenticate),
     session: Session = Depends(get_session),
@@ -987,6 +1020,15 @@ def remember_customer_preference(
         key=payload.key,
         value=payload.value,
         conversation_id=payload.conversation_id,
+    )
+    record_audit(
+        session,
+        event_type="memory.updated",
+        tenant_id=principal.tenant_id,
+        actor_id=principal.subject,
+        request_id=request.state.request_id,
+        resource_id=fact.id,
+        attributes={"key": fact.key, **private_text_metadata(fact.value)},
     )
     return MemoryFactResponse(
         key=fact.key,
@@ -1015,12 +1057,26 @@ def list_customer_memory(
     tags=["knowledge"],
 )
 def add_knowledge_source(
+    request: Request,
     payload: KnowledgeSourceCreate,
     principal: Principal = Depends(authenticate),
     session: Session = Depends(get_session),
 ) -> KnowledgeSourceResponse:
     require_role(principal, Role.AGENT)
     source = create_knowledge_source(session, principal, payload)
+    record_audit(
+        session,
+        event_type="knowledge_source.created",
+        tenant_id=principal.tenant_id,
+        actor_id=principal.subject,
+        request_id=request.state.request_id,
+        resource_id=source.id,
+        outcome=source.status,
+        attributes={
+            "content_sha256": source.content_sha256,
+            "chunk_count": len(payload.chunks),
+        },
+    )
     return KnowledgeSourceResponse(
         source_id=source.id,
         title=source.title,
@@ -1042,6 +1098,83 @@ def get_knowledge_sources(
 ) -> list[KnowledgeSourceResponse]:
     require_role(principal, Role.AGENT)
     return list_knowledge_sources(session, principal)
+
+
+def _approval_response(
+    approval: Approval,
+    *,
+    execution: ToolResult | None = None,
+    requires_resubmission: bool = False,
+) -> ApprovalResponse:
+    return ApprovalResponse(
+        approval_id=approval.id,
+        status=approval.status,
+        tool_name=approval.tool_name,
+        conversation_id=approval.conversation_id,
+        decided_by=approval.decided_by,
+        requested_arguments=approval.requested_arguments,
+        requested_by=approval.requested_by,
+        reason=approval.reason,
+        created_at=approval.created_at,
+        executed=approval.consumed_at is not None,
+        execution=ToolCallResponse(**execution.__dict__) if execution else None,
+        requires_resubmission=requires_resubmission,
+    )
+
+
+def _audit_tool_call(
+    request: Request,
+    session: Session,
+    principal: Principal,
+    result: ToolResult,
+    *,
+    trigger: str,
+) -> None:
+    tool_log = session.get(ToolLog, result.tool_log_id)
+    record_audit(
+        session,
+        event_type="tool.executed",
+        tenant_id=principal.tenant_id,
+        actor_id=principal.subject,
+        request_id=request.state.request_id,
+        resource_id=result.tool_log_id,
+        outcome=result.status,
+        attributes={
+            "tool_name": result.tool_name,
+            "trigger": trigger,
+            "risk_level": result.risk_level,
+            "approval_id": result.approval_id,
+            "error_code": result.error_code,
+            "arguments": redact_payload(tool_log.arguments if tool_log else {}),
+            "result": redact_payload(tool_log.result if tool_log else None),
+            "latency_ms": tool_log.latency_ms if tool_log else None,
+        },
+    )
+
+
+def _audit_escalation(
+    request: Request,
+    session: Session,
+    principal: Principal,
+    package: EscalationPackage,
+    *,
+    trigger: str,
+) -> None:
+    record_audit(
+        session,
+        event_type="conversation.escalated",
+        tenant_id=principal.tenant_id,
+        actor_id=principal.subject,
+        request_id=request.state.request_id,
+        resource_id=package.conversation_id,
+        outcome="human_handoff",
+        attributes={
+            "ticket_id": package.ticket_id,
+            "reason": redact_payload(package.reason),
+            "trigger": trigger,
+            "tool_count": len(package.tool_history),
+        },
+    )
 
 
 def _agent_confidence(result: dict) -> float | None:

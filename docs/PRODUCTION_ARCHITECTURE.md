@@ -8,6 +8,7 @@ flowchart LR
     API --> AUTH["OIDC/JWT + RBAC"]
     API --> GRAPH["LangGraph orchestrator"]
     GRAPH --> POLICY["Guardrails + approvals"]
+    GRAPH -.-> LLM["Gemini / Claude (optional)"]
     GRAPH --> TOOLS["Support tool adapters"]
     GRAPH --> SEARCH["Hybrid retrieval + reranking"]
     SEARCH --> CHROMA["Tenant-isolated Chroma vector index"]
@@ -46,6 +47,32 @@ sequenceDiagram
     Agent->>DB: Messages, memory, outcome, citations
     Agent-->>User: Grounded response or escalation
 ```
+
+## Language model boundary
+
+The model has two jobs: propose an intent, and phrase an answer from retrieved
+evidence. It never calls a tool. For every proposal, code checks that:
+
+- identifiers and refund amounts appear in the customer's own messages;
+- negated requests ("do not refund") stay read-only;
+- each claim cites a retrieved source and contains no number missing from it;
+- role, rollout, and approval rules allow the action.
+
+Guardrails run before the model, so injection attempts and credentials are never
+sent. Emails, phone numbers, and similar data are redacted first. Ticket counts
+and rankings are computed from stored tickets, not generated.
+
+Only the newest message sets the intent. History can continue a read-only topic
+or supply missing identifiers, but an old refund amount is never reused for a
+new refund.
+
+## Approvals
+
+An approval covers one stored request. It is bound to a digest of the exact
+arguments, can be used once, and cannot be granted by the person who asked.
+Approving runs the request immediately. The exception is `update_billing`: the
+payment token is never stored, so the requester resubmits the same call and the
+digest confirms that the token has not changed.
 
 ## Data and API contracts
 
@@ -110,7 +137,10 @@ assignment-scoped; supervisors and admins have tenant-wide operational access.
   local generation according to configuration.
 - Idempotency conflicts fail with HTTP 409.
 - Unknown tools and invalid parameters fail closed.
-- Sensitive actions return `approval_required`; they do not execute.
+- Sensitive actions return `approval_required`; they do not execute until a
+  second person approves them.
+- After a fraud, injection, or repeated-failure handoff, the agent stays
+  read-only. The customer can keep sending messages.
 - Tenant misses return 404 to avoid resource enumeration.
 - Low-confidence retrieval abstains.
 - ECS deployment circuit breakers roll back unhealthy releases.

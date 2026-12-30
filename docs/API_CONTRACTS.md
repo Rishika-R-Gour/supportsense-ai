@@ -39,6 +39,19 @@ requests require a stable idempotency key. Errors always use:
 Pydantic request and response definitions are in `supportsense/models.py`.
 Role checks and resource visibility are tested in `tests/test_rbac_isolation.py`.
 
+Approving a request (`POST /api/v1/approvals/{id}/decision`) runs it once and
+returns the result in `execution`. When `requires_resubmission` is true, the
+requester sends the original call again with the same idempotency key and the
+`approval_id`. Misuse returns one of these codes:
+
+| Code | HTTP | Meaning |
+| --- | --- | --- |
+| `self_approval_forbidden` | 403 | The requester tried to approve their own action |
+| `approval_mismatch` | 409 | The call differs from the approved request |
+| `approval_already_used` | 409 | The approval has already run |
+| `approval_already_decided` | 409 | Someone already approved or denied it |
+| `approval_denied` | 409 | A supervisor denied it |
+
 Creating an agent version with `active: true` promotes it for that tenant and
 deactivates the previously active version. Runtime chat uses the active
 version's rollout stage, capped by the deployment-wide rollout stage. The

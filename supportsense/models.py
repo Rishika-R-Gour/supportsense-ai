@@ -110,6 +110,9 @@ class ApprovalResponse(BaseModel):
     requested_by: str | None = None
     reason: str | None = None
     created_at: datetime | None = None
+    executed: bool = False
+    execution: ToolCallResponse | None = None
+    requires_resubmission: bool = False
 
 
 class AgentChatRequest(BaseModel):

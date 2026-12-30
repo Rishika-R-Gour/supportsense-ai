@@ -11,8 +11,8 @@ already been deployed to an AWS account.
 | Planning and design | PRD, personas, supported scope, metrics, architecture, sequence, schema, API contract | Implemented |
 | Production backend | Versioned FastAPI, OpenAPI, liveness/readiness, structured errors | Implemented |
 | PostgreSQL and memory | SQLAlchemy models, Alembic chain, messages, summaries, session and long-term memory | Implemented |
-| AI Agent | Explicit LangGraph intent, plan, retrieve, policy, tool, validation, response, and escalation nodes | Implemented |
-| Tool calling | Six read, four write, and four approval-controlled tools with typed arguments | Implemented |
+| AI Agent | LangGraph workflow with optional Gemini/Claude intent and cited answers, checked in code, with a rules fallback | Implemented |
+| Tool calling | Six read, four write, and four approval-controlled tools with typed arguments; approvals are single-use and need a second person | Implemented |
 | RAG | Keyword + tenant-isolated Chroma vector retrieval, filters, rewriting, reranking, citations, confidence, conflict handling | Implemented |
 | Guardrails and handoff | Injection, scope, PII, evidence, permission, output, fraud, anger, failures, complete handoff | Implemented |
 | Authentication and RBAC | API keys for local/service access; JWT verification; customer, agent, supervisor, admin isolation | Implemented |
@@ -46,10 +46,10 @@ already been deployed to an AWS account.
 
 The generated evaluation artifact is
 `outputs/production-eval-results.json`; the executable roadmap evidence is
-`outputs/roadmap-verification.json`. The latest clean locked-environment run
-passed 75 tests, all 140 production evaluation cases, and all 20 roadmap
-capability checks. Local tests use sandbox support tools and a provider-free
-deterministic model path; they do not claim a live payment, CRM,
+`outputs/roadmap-verification.json`. CI runs the tests, the 140-case evaluation,
+and the roadmap checks on every change; see `docs/EVALUATION_REPORT.md` for the
+current scores, including known misses. Local tests use sandbox support tools and
+simulated model responses. They do not claim a live payment, CRM,
 identity-provider, or model integration.
 
 ## Required before staging

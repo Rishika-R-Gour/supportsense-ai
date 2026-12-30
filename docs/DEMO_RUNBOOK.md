@@ -50,8 +50,9 @@ data or credentials.
 
 5. **Sensitive approval (60 seconds)**
    Request a refund or cancellation. Show `approval_required`, then sign in as
-   a supervisor and approve or deny it. Point out typed parameters,
-   idempotency, RBAC, and the redacted audit event.
+   a supervisor and approve or deny it. Approving runs the action immediately.
+   Point out that a requester cannot approve their own action, then show typed
+   parameters, idempotency, and the redacted audit event.
 
 6. **Production evidence (60 seconds)**
    Run the 140-case release evaluation from the admin workspace. Briefly show

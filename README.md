@@ -102,10 +102,24 @@ alembic upgrade head
 uvicorn supportsense.api:app --reload
 ```
 
-Development authentication uses `Authorization: Bearer dev-admin-key`.
+Development authentication uses `Authorization: Bearer dev-admin-key`. Two more
+keys, `dev-supervisor-key` and `dev-agent-key`, exist because a requester cannot
+approve their own sensitive action.
 Production disables that default and expects configured API keys or verified
 OIDC/JWT claims. OpenAPI documentation is available at
 `http://localhost:8000/docs`.
+
+### How the agent uses a language model
+
+With `GEMINI_API_KEY` or `ANTHROPIC_API_KEY` set, a model interprets each message
+and phrases answers from retrieved evidence. Code still makes every decision
+that matters: identifiers and amounts must appear in the customer's own words,
+each claim must cite a retrieved source, and sensitive actions wait for a second
+person. Text is redacted before it is sent. Without a key, or if every provider
+fails, the agent falls back to deterministic rules.
+
+Set `SUPPORTSENSE_AGENT_LLM_PROVIDER=off` to never call a model. If you upgrade
+an existing local database, run `alembic upgrade head` first.
 
 Run production release gates:
 
@@ -182,7 +196,14 @@ The bundled `data/sample_tickets.csv` shows the full recommended schema. The imp
 
 ## Evaluation
 
-The production release suite contains 140 cases covering intent, retrieval,
-citations, response correctness, tool selection and parameters, prompt
-injection, PII, hallucination controls, escalation precision/recall, latency,
-and cost. CI regenerates the report and blocks releases on any failed gate.
+The production release suite contains 140 cases covering intent, multi-turn
+follow-ups, tool selection and parameters, ticket and documentation citations,
+approval misuse, prompt injection, PII, escalation, latency, and cost. Nine
+cases are unseen paraphrases that the rules are not tuned for. Their pass rate
+is reported separately, including the misses. CI runs the suite without a model
+and blocks releases on any failed gate. To measure the model-assisted agent (this
+makes paid API calls):
+
+```bash
+python scripts/run_production_evals.py --live-model --output outputs/live-model-eval.json
+```

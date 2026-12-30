@@ -14,6 +14,7 @@ from supportsense.tooling import sandbox_backend
 ROOT = Path(__file__).resolve().parents[1]
 SAMPLE = (ROOT / "data" / "sample_tickets.csv").read_bytes()
 AUTH = {"Authorization": "Bearer dev-admin-key"}
+SUPERVISOR = {"Authorization": "Bearer dev-supervisor-key"}
 
 
 def setup_function() -> None:
@@ -214,6 +215,7 @@ def test_tools_are_idempotent_and_sensitive_actions_require_approval() -> None:
         conversation_id = conversation["conversation_id"]
 
         before = sandbox_backend.executions.get("get_customer", 0)
+        refunds_before = sandbox_backend.executions.get("refund_customer", 0)
         request = {
             "arguments": {"customer_id": "cus_demo"},
             "idempotency_key": f"read-customer-{uuid4()}",
@@ -249,7 +251,7 @@ def test_tools_are_idempotent_and_sensitive_actions_require_approval() -> None:
         )
         assert pending.status_code == 200
         assert pending.json()["status"] == "approval_required"
-        assert sandbox_backend.executions.get("refund_customer", 0) == 0
+        assert sandbox_backend.executions.get("refund_customer", 0) == refunds_before
         replayed_pending = client.post(
             f"/api/v1/conversations/{conversation_id}/tools/refund_customer",
             json=refund_request,
@@ -272,11 +274,13 @@ def test_tools_are_idempotent_and_sensitive_actions_require_approval() -> None:
         decision = client.post(
             f"/api/v1/approvals/{approval_id}/decision",
             json={"approved": True, "reason": "Verified duplicate"},
-            headers=AUTH,
+            headers=SUPERVISOR,
         )
         assert decision.status_code == 200
         assert decision.json()["status"] == "approved"
+        assert decision.json()["execution"]["status"] == "succeeded"
 
+        # Resubmitting the approved request returns the stored result.
         executed = client.post(
             f"/api/v1/conversations/{conversation_id}/tools/refund_customer",
             json={**refund_request, "approval_id": approval_id},
@@ -285,7 +289,7 @@ def test_tools_are_idempotent_and_sensitive_actions_require_approval() -> None:
         assert executed.status_code == 200, executed.text
         assert executed.json()["status"] == "succeeded"
         assert executed.json()["result"]["amount_cents"] == 2500
-        assert sandbox_backend.executions["refund_customer"] == 1
+        assert sandbox_backend.executions["refund_customer"] == refunds_before + 1
 
 
 def test_sensitive_tool_and_approval_audit_fields_are_redacted() -> None:

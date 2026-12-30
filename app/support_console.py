@@ -221,6 +221,9 @@ def agent_workspace(identity: dict) -> None:
 def approval_workspace() -> None:
     st.divider()
     st.subheader("Sensitive action approvals")
+    if notice := st.session_state.pop("approval_notice", None):
+        level, text = notice
+        getattr(st, level)(text)
     approvals = api_request("GET", "/api/v1/approvals?status=pending")
     if not approvals:
         st.success("No pending approvals.")
@@ -229,7 +232,8 @@ def approval_workspace() -> None:
         with st.container(border=True):
             st.write(
                 f"**{approval['tool_name']}** · conversation "
-                f"`{approval['conversation_id']}`"
+                f"`{approval['conversation_id']}` · requested by "
+                f"`{approval.get('requested_by')}`"
             )
             st.json(approval["requested_arguments"])
             approve, deny = st.columns(2)
@@ -238,11 +242,18 @@ def approval_workspace() -> None:
                 key=f"approve-{approval['approval_id']}",
                 type="primary",
             ):
-                api_request(
-                    "POST",
-                    f"/api/v1/approvals/{approval['approval_id']}/decision",
-                    payload={"approved": True, "reason": "Approved in support console"},
-                )
+                try:
+                    decision = api_request(
+                        "POST",
+                        f"/api/v1/approvals/{approval['approval_id']}/decision",
+                        payload={
+                            "approved": True,
+                            "reason": "Approved in support console",
+                        },
+                    )
+                    st.session_state.approval_notice = approval_notice(decision)
+                except ApiError as exc:
+                    st.session_state.approval_notice = ("error", exc.message)
                 st.rerun()
             if deny.button("Deny", key=f"deny-{approval['approval_id']}"):
                 api_request(
@@ -251,6 +262,21 @@ def approval_workspace() -> None:
                     payload={"approved": False, "reason": "Denied in support console"},
                 )
                 st.rerun()
+
+
+def approval_notice(decision: dict) -> tuple[str, str]:
+    """Say what actually happened after an approval, not just that it was saved."""
+    tool = decision["tool_name"]
+    if decision.get("requires_resubmission"):
+        return (
+            "warning",
+            f"{tool} approved. The requester must resubmit it because the payment "
+            "credential is never stored.",
+        )
+    status = (decision.get("execution") or {}).get("status")
+    if status == "succeeded":
+        return "success", f"{tool} approved and completed."
+    return "error", f"{tool} was approved but did not complete ({status})."
 
 
 def admin_workspace(identity: dict) -> None:

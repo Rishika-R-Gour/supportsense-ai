@@ -133,7 +133,9 @@ class ConversationService:
         cost_usd: float = 0,
     ) -> Message:
         conversation = self.get(session, principal, conversation_id)
-        if conversation.status != "open":
+        # Escalated conversations stay writable: the customer keeps talking
+        # while a human takes over.
+        if conversation.status not in {"open", "escalated"}:
             raise ServiceError(
                 "conversation_closed",
                 "Messages cannot be added to a closed conversation.",
@@ -196,10 +198,10 @@ class ConversationService:
         previous_count = int((conversation.memory or {}).get("turn_count", 0))
         conversation.summary = "\n".join(snippets) or None
         conversation.memory = {
+            **(conversation.memory or {}),
             "turn_count": max(previous_count + 1, len(recent)),
             "recent_topics": user_topics[-5:],
             "window_size": len(recent),
-            "long_term": (conversation.memory or {}).get("long_term", {}),
         }
 
     @staticmethod

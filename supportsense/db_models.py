@@ -237,12 +237,16 @@ class Approval(Base):
     conversation_id: Mapped[str] = mapped_column(ForeignKey("conversations.id"), index=True)
     tool_name: Mapped[str] = mapped_column(String(100))
     requested_arguments: Mapped[dict] = mapped_column(JSON)
+    # Digest of the exact unredacted arguments, so an approval cannot be reused
+    # for a different amount, payment, or credential.
+    arguments_hash: Mapped[str | None] = mapped_column(String(64))
     status: Mapped[str] = mapped_column(String(32), default="pending")
     requested_by: Mapped[str] = mapped_column(String(255))
     decided_by: Mapped[str | None] = mapped_column(String(255))
     reason: Mapped[str | None] = mapped_column(Text)
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=now)
     decided_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    consumed_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
 
 
 class AuditRecord(Base):
