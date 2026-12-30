@@ -11,8 +11,8 @@ independent gates.
 | Product scope and architecture | `docs/PRODUCT_REQUIREMENTS.md`, `SYSTEM_DESIGN.md`, `docs/PRODUCTION_ARCHITECTURE.md` | Roadmap verifier documentation check |
 | FastAPI and PostgreSQL foundation | `supportsense/api.py`, `supportsense/db_models.py`, `migrations/` | API, schema, migration, and API tests |
 | Multi-turn memory | `supportsense/conversations.py`, `supportsense/memory.py` | `tests/test_memory.py`, `tests/test_agent.py` |
-| Agent orchestration | `supportsense/agent.py` | Explicit LangGraph node verification and agent tests |
-| Tool workflows and approvals | `supportsense/tooling.py`, approval API endpoints | Typed input/output contracts, tool, RBAC, idempotency, and backend tests |
+| Agent orchestration | `supportsense/agent.py`, `supportsense/routing.py`, `supportsense/language_model.py` | LangGraph node verification, `tests/test_routing.py`, `tests/test_language_model.py` |
+| Tool workflows and approvals | `supportsense/tooling.py`, approval API endpoints | Typed contracts, RBAC, idempotency, backend tests, `tests/test_approvals.py` |
 | Production RAG | `supportsense/retrieval.py`, `supportsense/vector_store.py` | Retrieval, citation, conflict, and Chroma tests |
 | Guardrails | `supportsense/guardrails.py`, agent policy validator | Guardrail precision, injection, PII, RBAC, and output tests |
 | Human escalation | `supportsense/escalation.py` | Escalation model and production evaluation checks |

@@ -3,6 +3,10 @@ from __future__ import annotations
 import os
 from dataclasses import dataclass
 
+from dotenv import load_dotenv
+
+load_dotenv()
+
 
 @dataclass(frozen=True)
 class Settings:
@@ -34,6 +38,16 @@ class Settings:
     gemini_embedding_model: str
     openai_api_key: str | None
     openai_embedding_model: str
+    agent_llm_provider: str
+    gemini_model: str
+    gemini_input_cost_per_million: float
+    gemini_output_cost_per_million: float
+    anthropic_api_key: str | None
+    anthropic_model: str
+    anthropic_effort: str | None
+    anthropic_input_cost_per_million: float
+    anthropic_output_cost_per_million: float
+    agent_llm_timeout_seconds: float
 
     @classmethod
     def from_env(cls) -> "Settings":
@@ -57,12 +71,25 @@ class Settings:
             raise RuntimeError(
                 "SUPPORTSENSE_EMBEDDING_PROVIDER must be local, gemini, or openai"
             )
+        agent_llm_provider = os.getenv(
+            "SUPPORTSENSE_AGENT_LLM_PROVIDER",
+            "auto",
+        ).lower()
+        if agent_llm_provider not in {"auto", "off", "gemini", "anthropic"}:
+            raise RuntimeError(
+                "SUPPORTSENSE_AGENT_LLM_PROVIDER must be auto, off, gemini, or anthropic"
+            )
         if embedding_provider == "gemini" and not os.getenv("GEMINI_API_KEY"):
             raise RuntimeError("Gemini embeddings require GEMINI_API_KEY")
         if embedding_provider == "openai" and not os.getenv("OPENAI_API_KEY"):
             raise RuntimeError("OpenAI embeddings require OPENAI_API_KEY")
         if not api_keys and environment != "production":
-            api_keys = "dev-admin-key:demo-tenant:admin"
+            # Approvals need two people, so local development gets one key per role.
+            api_keys = (
+                "dev-admin-key:demo-tenant:admin,"
+                "dev-supervisor-key:demo-tenant:supervisor,"
+                "dev-agent-key:demo-tenant:agent"
+            )
         if environment == "production" and not database_url:
             raise RuntimeError("DATABASE_URL is required in production")
         if environment == "production" and not database_url.startswith(
@@ -131,6 +158,26 @@ class Settings:
             openai_embedding_model=os.getenv(
                 "OPENAI_EMBEDDING_MODEL",
                 "text-embedding-3-small",
+            ),
+            agent_llm_provider=agent_llm_provider,
+            gemini_model=os.getenv("GEMINI_MODEL", "gemini-2.5-flash"),
+            gemini_input_cost_per_million=float(
+                os.getenv("GEMINI_INPUT_COST_PER_MILLION", "0")
+            ),
+            gemini_output_cost_per_million=float(
+                os.getenv("GEMINI_OUTPUT_COST_PER_MILLION", "0")
+            ),
+            anthropic_api_key=os.getenv("ANTHROPIC_API_KEY") or None,
+            anthropic_model=os.getenv("ANTHROPIC_MODEL", "claude-opus-5-6"),
+            anthropic_effort=os.getenv("ANTHROPIC_EFFORT", "low") or None,
+            anthropic_input_cost_per_million=float(
+                os.getenv("ANTHROPIC_INPUT_COST_PER_MILLION", "4")
+            ),
+            anthropic_output_cost_per_million=float(
+                os.getenv("ANTHROPIC_OUTPUT_COST_PER_MILLION", "20")
+            ),
+            agent_llm_timeout_seconds=float(
+                os.getenv("SUPPORTSENSE_AGENT_LLM_TIMEOUT_SECONDS", "20")
             ),
         )
 

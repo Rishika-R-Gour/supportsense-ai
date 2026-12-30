@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import hashlib
 import json
 import time
 from concurrent.futures import ThreadPoolExecutor
@@ -13,11 +14,11 @@ from urllib.request import Request, urlopen
 from uuid import uuid4
 
 from pydantic import BaseModel, ConfigDict, Field, ValidationError
-from sqlalchemy import select
+from sqlalchemy import select, update
 from sqlalchemy.orm import Session
 
 from supportsense.config import settings
-from supportsense.db_models import Approval, ToolLog
+from supportsense.db_models import Approval, ToolLog, new_id
 from supportsense.errors import ServiceError
 from supportsense.observability import (
     CIRCUIT_BREAKER_REJECTIONS,
@@ -420,6 +421,15 @@ class ToolResult:
     error_code: str | None = None
 
 
+@dataclass(frozen=True)
+class ApprovalOutcome:
+    """A supervisor decision and, when it ran immediately, the tool result."""
+
+    approval: Approval
+    execution: ToolResult | None = None
+    requires_resubmission: bool = False
+
+
 class ToolExecutor:
     def __init__(
         self,
@@ -491,58 +501,38 @@ class ToolExecutor:
                 "The idempotency key was already used for a different operation.",
                 409,
             )
-        if existing and existing.status != "approval_required":
-            return self._result(existing)
-        if existing and existing.status == "approval_required" and not approval_id:
+        if existing and existing.status == "denied" and approval_id:
+            raise ServiceError(
+                "approval_denied",
+                "The sensitive action was denied.",
+                409,
+            )
+        if existing and (existing.status != "approval_required" or not approval_id):
             return self._result(existing)
 
-        approval = None
         if spec.risk == RiskLevel.SENSITIVE:
-            if approval_id:
-                approval = session.scalar(
-                    select(Approval).where(
-                        Approval.id == approval_id,
-                        Approval.tenant_id == principal.tenant_id,
-                        Approval.conversation_id == conversation_id,
-                        Approval.tool_name == tool_name,
-                    )
-                )
-                if approval is None:
-                    raise ServiceError(
-                        "approval_not_found",
-                        "Approval not found.",
-                        404,
-                    )
-                if approval.status == "denied":
-                    raise ServiceError(
-                        "approval_denied",
-                        "The sensitive action was denied.",
-                        409,
-                    )
-            if approval is None or approval.status != "approved":
-                if approval is None:
-                    approval = Approval(
-                        tenant_id=principal.tenant_id,
-                        conversation_id=conversation_id,
-                        tool_name=tool_name,
-                        requested_arguments=self._redact(validated, spec),
-                        requested_by=principal.subject,
-                    )
-                    session.add(approval)
-                    session.flush()
-                log = existing or ToolLog(
-                    tenant_id=principal.tenant_id,
+            if not approval_id:
+                return self._request_approval(
+                    session,
+                    principal,
                     conversation_id=conversation_id,
-                    tool_name=tool_name,
-                    risk_level=spec.risk.value,
-                    arguments=self._redact(validated, spec),
-                    status="approval_required",
+                    spec=spec,
+                    validated=validated,
                     idempotency_key=idempotency_key,
                 )
-                log.approval_id = approval.id
-                session.add(log)
-                session.commit()
-                return self._observed_result(log)
+            approval = self._approval_for_request(
+                session,
+                principal,
+                approval_id,
+                conversation_id=conversation_id,
+                spec=spec,
+                validated=validated,
+                log=existing,
+            )
+            if approval.status != "approved":
+                return self._result(existing)
+            self._consume_approval(session, approval, existing)
+            return self._run(session, existing, validated)
 
         log = existing or ToolLog(
             tenant_id=principal.tenant_id,
@@ -553,21 +543,132 @@ class ToolExecutor:
             status="running",
             idempotency_key=idempotency_key,
         )
+        return self._run(session, log, validated)
+
+    def _request_approval(
+        self,
+        session: Session,
+        principal: Principal,
+        *,
+        conversation_id: str,
+        spec: ToolSpec,
+        validated: dict[str, Any],
+        idempotency_key: str,
+    ) -> ToolResult:
+        approval_id = new_id()
+        approval = Approval(
+            id=approval_id,
+            tenant_id=principal.tenant_id,
+            conversation_id=conversation_id,
+            tool_name=spec.name,
+            requested_arguments=self._redact(validated, spec),
+            arguments_hash=_arguments_hash(approval_id, spec.name, validated),
+            requested_by=principal.subject,
+        )
+        log = ToolLog(
+            tenant_id=principal.tenant_id,
+            conversation_id=conversation_id,
+            tool_name=spec.name,
+            risk_level=spec.risk.value,
+            arguments=self._redact(validated, spec),
+            status="approval_required",
+            idempotency_key=idempotency_key,
+            approval_id=approval_id,
+        )
+        session.add_all([approval, log])
+        session.commit()
+        return self._observed_result(log)
+
+    @staticmethod
+    def _approval_for_request(
+        session: Session,
+        principal: Principal,
+        approval_id: str,
+        *,
+        conversation_id: str,
+        spec: ToolSpec,
+        validated: dict[str, Any],
+        log: ToolLog | None,
+    ) -> Approval:
+        approval = session.scalar(
+            select(Approval).where(
+                Approval.id == approval_id,
+                Approval.tenant_id == principal.tenant_id,
+                Approval.conversation_id == conversation_id,
+                Approval.tool_name == spec.name,
+            )
+        )
+        if approval is None:
+            raise ServiceError("approval_not_found", "Approval not found.", 404)
+        if approval.status == "denied":
+            raise ServiceError(
+                "approval_denied",
+                "The sensitive action was denied.",
+                409,
+            )
+        if approval.consumed_at is not None:
+            raise _approval_already_used()
+        # The approval covers one stored request: same idempotency key, same
+        # arguments. Approvals created before the digest existed fail closed.
+        if (
+            log is None
+            or log.approval_id != approval.id
+            or approval.arguments_hash
+            != _arguments_hash(approval.id, spec.name, validated)
+        ):
+            raise ServiceError(
+                "approval_mismatch",
+                "The approval does not cover this exact request.",
+                409,
+            )
+        return approval
+
+    @staticmethod
+    def _consume_approval(
+        session: Session,
+        approval: Approval,
+        log: ToolLog,
+    ) -> None:
+        """Atomically claim an approval so concurrent callers cannot both run it.
+
+        The claim is committed before the tool runs. A crash in between leaves
+        the request "running" for a human to check instead of paying twice.
+        """
+        claimed = session.execute(
+            update(Approval)
+            .where(
+                Approval.id == approval.id,
+                Approval.status == "approved",
+                Approval.consumed_at.is_(None),
+            )
+            .values(consumed_at=datetime.now(UTC))
+            .execution_options(synchronize_session=False)
+        )
+        if claimed.rowcount != 1:
+            session.rollback()
+            raise _approval_already_used()
         log.status = "running"
-        if approval:
-            log.approval_id = approval.id
+        session.commit()
+        session.refresh(approval)
+
+    def _run(
+        self,
+        session: Session,
+        log: ToolLog,
+        validated: dict[str, Any],
+    ) -> ToolResult:
+        log.status = "running"
         session.add(log)
         session.flush()
-
         started = time.perf_counter()
         try:
             result = self._execute_with_resilience(
-                tool_name,
+                log.tool_name,
                 validated,
-                idempotency_key,
-                principal.tenant_id,
+                log.idempotency_key,
+                log.tenant_id,
             )
-            log.result = validate_tool_result(tool_name, result)
+            log.result = validate_tool_result(log.tool_name, result)
             log.status = "succeeded"
         except ToolFailure as exc:
             log.status = "failed"
@@ -585,7 +686,14 @@ class ToolExecutor:
         *,
         approved: bool,
         reason: str | None,
-    ) -> Approval:
+        rollout_policy: RolloutPolicy | None = None,
+    ) -> ApprovalOutcome:
+        """Record the decision and, if approved, run the stored request once.
+
+        Requests whose arguments were redacted at rest (payment credentials)
+        cannot be replayed from storage. Those stay approved and the requester
+        resubmits the original call with the same idempotency key.
+        """
         require_role(principal, Role.SUPERVISOR)
         approval = session.scalar(
             select(Approval).where(
@@ -596,13 +704,64 @@ class ToolExecutor:
         if approval is None:
             raise ServiceError("approval_not_found", "Approval not found.", 404)
         if approval.status != "pending":
-            raise ServiceError("approval_already_decided", "Approval is already decided.", 409)
-        approval.status = "approved" if approved else "denied"
-        approval.decided_by = principal.subject
-        approval.reason = reason
-        approval.decided_at = datetime.now(UTC)
+            raise _approval_already_decided()
+        if approved and approval.requested_by == principal.subject:
+            raise ServiceError(
+                "self_approval_forbidden",
+                "A different supervisor must approve this request.",
+                403,
+            )
+        spec = TOOL_SPECS[approval.tool_name]
+        log = session.scalar(
+            select(ToolLog).where(
+                ToolLog.approval_id == approval.id,
+                ToolLog.tenant_id == principal.tenant_id,
+                ToolLog.status == "approval_required",
+            )
+        )
+        replayable = not spec.redact_fields.intersection(approval.requested_arguments)
+        if approved:
+            (rollout_policy or RolloutPolicy.current()).enforce_tool(spec.risk.value)
+            if log is None or (
+                replayable
+                and approval.arguments_hash
+                != _arguments_hash(
+                    approval.id, spec.name, approval.requested_arguments
+                )
+            ):
+                raise ServiceError(
+                    "approval_mismatch",
+                    "The stored request can no longer be verified. Submit it again.",
+                    409,
+                )
+
+        decided = session.execute(
+            update(Approval)
+            .where(Approval.id == approval.id, Approval.status == "pending")
+            .values(
+                status="approved" if approved else "denied",
+                decided_by=principal.subject,
+                reason=reason,
+                decided_at=datetime.now(UTC),
+            )
+            .execution_options(synchronize_session=False)
+        )
+        if decided.rowcount != 1:
+            session.rollback()
+            raise _approval_already_decided()
+        if not approved and log is not None:
+            log.status = "denied"
         session.commit()
-        return approval
+        session.refresh(approval)
+        if not approved:
+            return ApprovalOutcome(approval)
+        if not replayable:
+            return ApprovalOutcome(approval, requires_resubmission=True)
+        self._consume_approval(session, approval, log)
+        return ApprovalOutcome(
+            approval,
+            execution=self._run(session, log, dict(approval.requested_arguments)),
+        )
 
     def _execute_with_resilience(
         self,
@@ -689,6 +848,35 @@ class ToolExecutor:
             result.status,
         ).inc()
         return result
+
+
+def _arguments_hash(
+    approval_id: str,
+    tool_name: str,
+    arguments: dict[str, Any],
+) -> str:
+    canonical = json.dumps(
+        {"approval_id": approval_id, "tool": tool_name, "arguments": arguments},
+        sort_keys=True,
+        separators=(",", ":"),
+    )
+    return hashlib.sha256(canonical.encode("utf-8")).hexdigest()
+
+
+def _approval_already_used() -> ServiceError:
+    return ServiceError(
+        "approval_already_used",
+        "This approval has already been used.",
+        409,
+    )
+
+
+def _approval_already_decided() -> ServiceError:
+    return ServiceError(
+        "approval_already_decided",
+        "Approval is already decided.",
+        409,
+    )
 
 
 def validate_tool_result(

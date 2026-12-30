@@ -11,6 +11,10 @@ from sklearn.feature_extraction.text import TfidfVectorizer
 
 from supportsense.guardrails import validate_citations
 
+# A document must contain most of the question's meaningful terms before its
+# text is shown as an answer without a language model checking it.
+MINIMUM_COVERAGE = 0.6
+
 QUERY_EXPANSIONS = {
     "auth": ["authentication", "login", "api key"],
     "bill": ["billing", "invoice", "charge"],
@@ -18,6 +22,19 @@ QUERY_EXPANSIONS = {
     "slow": ["latency", "timeout", "performance"],
     "export": ["download", "csv", "report"],
 }
+
+
+STOPWORDS = frozenset(
+    (
+        "a about after all also an and any are as ask at be been before being but by can "
+        "could customer customers did do does for from get give had handle handled has "
+        "have her his how i if in into is it its just know let like long many may me "
+        "might mention more most much must my need needs not of on one or our out over "
+        "please should show so some support supportsense tell than that the their them "
+        "then there these they this those ticket tickets to too us use used using very "
+        "want was we were what when where which while who why will with would you your"
+    ).split()
+)
 
 
 @dataclass(frozen=True)
@@ -143,11 +160,13 @@ class HybridRetriever:
         keyword_rank = {index: rank for rank, index in enumerate(keyword_order, 1)}
         semantic_rank = {index: rank for rank, index in enumerate(semantic_order, 1)}
         hits: list[RetrievalHit] = []
+        coverages: dict[str, float] = {}
         for index in candidate_indexes:
             fused = 1 / (60 + keyword_rank[index]) + 1 / (60 + semantic_rank[index])
-            coverage = _term_coverage(query_terms, self.documents[index])
+            coverage = _coverage(query, self.documents[index])
             rerank = fused + 0.04 * coverage + 0.02 * semantic_scores[index]
             document = self.documents[index]
+            coverages[document.document_id] = coverage
             hits.append(
                 RetrievalHit(
                     document_id=document.document_id,
@@ -161,8 +180,20 @@ class HybridRetriever:
                 )
             )
         hits.sort(key=lambda hit: hit.rerank_score, reverse=True)
-        hits = [hit for hit in hits if hit.rerank_score > 0.025][:top_k]
+        # Rank fusion always ranks something first, so drop documents that share
+        # far fewer of the question's terms than the best match does.
+        best_coverage = max(
+            (coverages[hit.document_id] for hit in hits), default=0
+        )
+        hits = [
+            hit
+            for hit in hits
+            if hit.rerank_score > 0.025
+            and coverages[hit.document_id] >= 0.5 * best_coverage
+        ][:top_k]
         confidence = _confidence(hits, query_terms)
+        if best_coverage < MINIMUM_COVERAGE:
+            confidence = min(confidence, 0.4)
         conflicts = _conflicting_topics(hits)
         if conflicts:
             confidence = 0
@@ -219,7 +250,11 @@ def ticket_documents(dataframe) -> list[KnowledgeDocument]:
     return documents
 
 
-def grounded_ticket_answer(response: RetrievalResponse) -> dict[str, Any]:
+def grounded_ticket_answer(
+    response: RetrievalResponse,
+    *,
+    source: str = "ticket",
+) -> dict[str, Any]:
     if response.confidence_label == "insufficient" or not response.hits:
         return {
             "answer": "I could not find enough matching ticket evidence.",
@@ -227,10 +262,21 @@ def grounded_ticket_answer(response: RetrievalResponse) -> dict[str, Any]:
             "confidence": response.confidence,
             "abstained": True,
         }
+    # Tickets are listed by subject. Documentation is quoted, because a title
+    # alone does not answer a policy or how-to question.
     lines = [
-        f"{hit.title} [{hit.document_id}]"
+        (
+            f"{best_passage(response.query, hit.content)} [{hit.document_id}]"
+            if source == "knowledge"
+            else f"{hit.title} [{hit.document_id}]"
+        )
         for hit in response.hits[:3]
     ]
+    heading = (
+        "From the support documentation:"
+        if source == "knowledge"
+        else "Most relevant ticket evidence:"
+    )
     citations = [hit.document_id for hit in response.hits[:3]]
     if not validate_citations(citations, {hit.document_id for hit in response.hits}):
         return {
@@ -240,7 +286,7 @@ def grounded_ticket_answer(response: RetrievalResponse) -> dict[str, Any]:
             "abstained": True,
         }
     return {
-        "answer": "Most relevant ticket evidence:\n" + "\n".join(lines),
+        "answer": f"{heading}\n" + "\n".join(lines),
         "citations": citations,
         "confidence": response.confidence,
         "abstained": False,
@@ -260,11 +306,64 @@ def _keyword_score(terms: set[str], document: KnowledgeDocument) -> float:
     return sum((2 if term in document.title.lower() else 1) * text.count(term) for term in terms)
 
 
-def _term_coverage(terms: set[str], document: KnowledgeDocument) -> float:
-    if not terms:
+def stem(word: str) -> str:
+    """Fold common English endings so "exports" matches "export"."""
+    value = word.lower()
+    for suffix in ("ings", "ing", "ies", "ed", "es", "s"):
+        if value.endswith(suffix) and len(value) - len(suffix) >= 3:
+            value = value[: -len(suffix)] + ("y" if suffix == "ies" else "")
+            break
+    if len(value) > 3 and value[-1] == value[-2] and value[-1] not in "ls":
+        value = value[:-1]
+    return value.removesuffix("e") if len(value) > 3 else value
+
+
+def text_stems(text: str) -> set[str]:
+    return {stem(word) for word in re.findall(r"[a-z0-9_]{2,}", text.lower())}
+
+
+def content_stems(text: str) -> dict[str, str]:
+    """Map each meaningful word in a question to its stem."""
+    return {
+        word: stem(word)
+        for word in re.findall(r"[a-z0-9_]{3,}", text.lower())
+        if word not in STOPWORDS
+    }
+
+
+def best_passage(query: str, content: str, limit: int = 300) -> str:
+    """Quote short documents whole, otherwise the sentence closest to the question."""
+    whole = " ".join(content.split())
+    if len(whole) <= limit:
+        return whole
+    sentences = [
+        item.strip()
+        for item in re.split(r"(?<=[.!?])\s+|\n+", content)
+        if item.strip()
+    ]
+    if not sentences:
+        return ""
+    wanted = set(content_stems(query).values())
+    best = max(sentences, key=lambda item: len(wanted & text_stems(item)))
+    return best if len(best) <= limit else best[: limit - 1].rstrip() + "…"
+
+
+def _coverage(query: str, document: KnowledgeDocument) -> float:
+    """Share of the question's meaningful terms that the document covers."""
+    wanted = set(content_stems(query).values())
+    if not wanted:
         return 0
-    text = f"{document.title} {document.content}".lower()
-    return sum(term in text for term in terms) / len(terms)
+    present = text_stems(f"{document.title} {document.content}")
+    synonyms = {
+        stem(trigger): {
+            stem(word) for expansion in expansions for word in expansion.split()
+        }
+        for trigger, expansions in QUERY_EXPANSIONS.items()
+    }
+    return sum(
+        term in present or bool(synonyms.get(term, set()) & present)
+        for term in wanted
+    ) / len(wanted)
 
 
 def _metadata_matches(metadata: dict[str, Any], filters: dict[str, Any]) -> bool:

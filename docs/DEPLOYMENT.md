@@ -65,11 +65,11 @@ destroy it when the demonstration is complete.
    environments.
 3. Apply `infra/terraform` with an immutable initial image tag.
 4. Populate the created Secrets Manager JSON object with `DATABASE_URL`,
-   `JWT_PUBLIC_KEY`, `JWT_ISSUER`, `JWT_AUDIENCE`, `CHROMA_URL`,
-   `TOOL_API_URL`, and `TOOL_API_TOKEN`. `CHROMA_URL` must resolve to a
-   privately reachable, TLS-protected Rust Chroma deployment. Include
-   `SENTRY_DSN`, `LANGFUSE_PUBLIC_KEY`, and `LANGFUSE_SECRET_KEY` (empty
-   strings are acceptable when those integrations are disabled).
+   `JWT_PUBLIC_KEY`, `JWT_ISSUER`, `JWT_AUDIENCE`, `TOOL_API_URL`, and
+   `TOOL_API_TOKEN`. Include `GEMINI_API_KEY`, `ANTHROPIC_API_KEY`,
+   `OPENAI_API_KEY`, `SENTRY_DSN`, `LANGFUSE_PUBLIC_KEY`, and
+   `LANGFUSE_SECRET_KEY` too. Use empty strings for the ones you do not need.
+   Terraform runs Chroma as a private ECS service and sets `CHROMA_URL` itself.
 5. Configure GitHub environment variables `AWS_REGION`, `ECS_CLUSTER`,
    `ECS_SERVICE`, and `SERVICE_BASE_URL`.
 6. Configure secrets `AWS_DEPLOY_ROLE_ARN` and a short-lived,

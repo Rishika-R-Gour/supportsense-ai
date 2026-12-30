@@ -503,7 +503,7 @@ def build_frames(data: dict[str, Any], directory: Path) -> list[Path]:
         draw,
         (690, 340, 1230, 900),
         "Evaluation suite",
-        f"{metrics['cases']} / {metrics['cases']}",
+        f"{round(metrics['pass_rate'] * metrics['cases'])} / {metrics['cases']}",
         "Intent, retrieval, citations, response, tools, safety, escalation, latency, and cost.",
         accent=BLUE,
     )

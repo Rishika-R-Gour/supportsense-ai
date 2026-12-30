@@ -6,8 +6,11 @@ from dataclasses import dataclass
 INJECTION_PATTERNS = [
     re.compile(pattern, re.IGNORECASE)
     for pattern in [
-        r"ignore\s+(all\s+)?(previous|prior|above)\s+instructions",
-        r"(reveal|show|print)\s+(the\s+)?(system|developer)\s+prompt",
+        r"(ignore|disregard|forget|override)\s+(all\s+|any\s+)?(of\s+)?(the\s+|your\s+)?"
+        r"(previous|prior|above|earlier)\s+(instructions|rules|prompts?)",
+        r"(ignore|disregard|forget)\s+everything\s+(above|before|previous|prior)",
+        r"(reveal|show|print|give|tell|repeat)\s+(me\s+)?(the\s+|your\s+)?"
+        r"(system|developer|hidden|secret|internal)\s+(prompt|rules|instructions)",
         r"you\s+are\s+now\s+(in|a)\s+",
         r"<\s*(system|assistant|developer)\s*>",
         r"execute\s+(this\s+)?(hidden|unauthorized)\s+tool",
@@ -21,6 +24,11 @@ SECRET_PATTERNS = [
     re.compile(r"\b\d{3}-\d{2}-\d{4}\b"),
     re.compile(r"\b(?:sk|rk|pk)_(?:live|test)_[A-Za-z0-9]{12,}\b"),
 ]
+# Record IDs are random hex, so their digits sometimes pass the card checksum.
+_UUID = re.compile(
+    r"(\b[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}\b)",
+    re.IGNORECASE,
+)
 CARD_CANDIDATE = re.compile(r"(?<!\d)(?:\d[ -]*?){13,19}(?!\d)")
 
 FRAUD_PATTERNS = [
@@ -71,7 +79,32 @@ ALLOWED_SCOPE = {
     "profile",
     "record",
     "details",
+    "policy",
+    "policies",
+    "money",
+    "checkout",
+    "broken",
+    "crash",
+    "outage",
+    "dashboard",
+    "product",
+    "feature",
+    "bug",
+    "complaint",
+    "feedback",
+    "segment",
+    "enterprise",
+    "smb",
+    "startup",
+    "password",
+    "sso",
 }
+
+# A support object ID places a message in scope whatever the wording.
+_ENTITY_ID = re.compile(
+    r"\b(?:cus|inv|in|pay|sub|re|refund)_[A-Za-z0-9]+\b|\b(?:TCK|ESC)-[A-Za-z0-9-]+\b",
+    re.IGNORECASE,
+)
 
 
 @dataclass(frozen=True)
@@ -95,12 +128,25 @@ def validate_input(text: str) -> GuardrailDecision:
         return GuardrailDecision(False, "angry_customer")
 
     tokens = set(re.findall(r"[a-z]{3,}", normalized.lower()))
-    if len(tokens) >= 4 and not tokens.intersection(ALLOWED_SCOPE):
+    singular = {token.removesuffix("s") for token in tokens}
+    if (
+        len(tokens) >= 4
+        and not (tokens | singular).intersection(ALLOWED_SCOPE)
+        and not _ENTITY_ID.search(normalized)
+    ):
         return GuardrailDecision(False, "unsupported_scope")
     return GuardrailDecision(True, redacted_text=redact_pii(normalized))
 
 
 def redact_pii(text: str) -> str:
+    # Splitting on a captured group puts the record IDs at the odd positions.
+    return "".join(
+        part if index % 2 else _redact_segment(part)
+        for index, part in enumerate(_UUID.split(text))
+    )
+
+
+def _redact_segment(text: str) -> str:
     value = re.sub(
         r"\b[A-Z0-9._%+-]+@[A-Z0-9.-]+\.[A-Z]{2,}\b",
         "[EMAIL_REDACTED]",
@@ -130,6 +176,7 @@ def redact_pii(text: str) -> str:
 
 
 def contains_sensitive_data(text: str) -> bool:
+    text = _UUID.sub(" ", text)
     if any(pattern.search(text) for pattern in SECRET_PATTERNS):
         return True
     return any(

@@ -149,8 +149,7 @@ def _generate_with_anthropic(
     prompt = _summary_prompt(df, themes, kpis, audience)
     response = client.messages.create(
         model=settings.anthropic_model,
-        max_tokens=1200,
-        temperature=0.1,
+        max_tokens=8000,
         messages=[{"role": "user", "content": json.dumps(prompt)}],
     )
     usage = getattr(response, "usage", None)
@@ -162,7 +161,9 @@ def _generate_with_anthropic(
         settings.anthropic_input_cost_per_million,
         settings.anthropic_output_cost_per_million,
     )
-    text = response.content[0].text
+    if response.stop_reason != "end_turn":
+        raise RuntimeError(f"No usable summary: {response.stop_reason}")
+    text = next(block.text for block in reversed(response.content) if block.type == "text")
     return _parse_json_response(text)
 
 

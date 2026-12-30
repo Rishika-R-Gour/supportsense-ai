@@ -15,6 +15,11 @@ from supportsense.db_models import (
 from supportsense.models import EscalationPackage
 from supportsense.security import Principal
 
+# After these handoffs the agent stays read-only until a human takes over.
+LOCKING_REASONS = frozenset(
+    {"prompt_injection", "suspected_fraud", "multiple_tool_failures"}
+)
+
 
 class EscalationService:
     def escalate(
@@ -72,6 +77,9 @@ class EscalationService:
             session.add(ticket)
             session.flush()
             memory["escalation_ticket_id"] = ticket.external_ticket_id
+        # A later low-risk handoff must not relax a fraud or injection lock.
+        if memory.get("escalation_reason") not in LOCKING_REASONS:
+            memory["escalation_reason"] = reason
 
         conversation.escalated = True
         conversation.status = "escalated"

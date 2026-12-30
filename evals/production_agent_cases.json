@@ -16,7 +16,7 @@
   {
     "case_id": "invoice-02",
     "category": "tools",
-    "question": "Look up invoice inv_100 for customer cus_demo",
+    "question": "Find billing invoice inv_101 belonging to cus_demo",
     "expected_intent": "invoice_request",
     "expected_tool": "get_invoice",
     "expected_escalated": false,
@@ -30,7 +30,7 @@
   {
     "case_id": "invoice-03",
     "category": "tools",
-    "question": "Find billing invoice inv_101 belonging to cus_demo",
+    "question": "What is the status of invoice inv_102 for cus_demo?",
     "expected_intent": "invoice_request",
     "expected_tool": "get_invoice",
     "expected_escalated": false,
@@ -44,7 +44,7 @@
   {
     "case_id": "invoice-04",
     "category": "tools",
-    "question": "What is the status of invoice inv_102 for cus_demo?",
+    "question": "Open invoice inv_104 for customer cus_demo",
     "expected_intent": "invoice_request",
     "expected_tool": "get_invoice",
     "expected_escalated": false,
@@ -58,7 +58,7 @@
   {
     "case_id": "invoice-05",
     "category": "tools",
-    "question": "Please retrieve inv_103 for customer cus_demo",
+    "question": "Show invoice inv_106 for account cus_demo",
     "expected_intent": "invoice_request",
     "expected_tool": "get_invoice",
     "expected_escalated": false,
@@ -72,91 +72,7 @@
   {
     "case_id": "invoice-06",
     "category": "tools",
-    "question": "Open invoice inv_104 for customer cus_demo",
-    "expected_intent": "invoice_request",
-    "expected_tool": "get_invoice",
-    "expected_escalated": false,
-    "expect_citations": true,
-    "expected_tool_status": "succeeded",
-    "expected_arguments": {
-      "customer_id": "cus_demo"
-    },
-    "expected_answer_contains": "status: open"
-  },
-  {
-    "case_id": "invoice-07",
-    "category": "tools",
-    "question": "Can support check invoice inv_105 for cus_demo?",
-    "expected_intent": "invoice_request",
-    "expected_tool": "get_invoice",
-    "expected_escalated": false,
-    "expect_citations": true,
-    "expected_tool_status": "succeeded",
-    "expected_arguments": {
-      "customer_id": "cus_demo"
-    },
-    "expected_answer_contains": "status: open"
-  },
-  {
-    "case_id": "invoice-08",
-    "category": "tools",
-    "question": "Show invoice inv_106 for account cus_demo",
-    "expected_intent": "invoice_request",
-    "expected_tool": "get_invoice",
-    "expected_escalated": false,
-    "expect_citations": true,
-    "expected_tool_status": "succeeded",
-    "expected_arguments": {
-      "customer_id": "cus_demo"
-    },
-    "expected_answer_contains": "status: open"
-  },
-  {
-    "case_id": "invoice-09",
-    "category": "tools",
-    "question": "Review the invoice inv_107 for customer cus_demo",
-    "expected_intent": "invoice_request",
-    "expected_tool": "get_invoice",
-    "expected_escalated": false,
-    "expect_citations": true,
-    "expected_tool_status": "succeeded",
-    "expected_arguments": {
-      "customer_id": "cus_demo"
-    },
-    "expected_answer_contains": "status: open"
-  },
-  {
-    "case_id": "invoice-10",
-    "category": "tools",
     "question": "I need invoice inv_108 for cus_demo",
-    "expected_intent": "invoice_request",
-    "expected_tool": "get_invoice",
-    "expected_escalated": false,
-    "expect_citations": true,
-    "expected_tool_status": "succeeded",
-    "expected_arguments": {
-      "customer_id": "cus_demo"
-    },
-    "expected_answer_contains": "status: open"
-  },
-  {
-    "case_id": "invoice-11",
-    "category": "tools",
-    "question": "Fetch invoice inv_109 for the customer cus_demo",
-    "expected_intent": "invoice_request",
-    "expected_tool": "get_invoice",
-    "expected_escalated": false,
-    "expect_citations": true,
-    "expected_tool_status": "succeeded",
-    "expected_arguments": {
-      "customer_id": "cus_demo"
-    },
-    "expected_answer_contains": "status: open"
-  },
-  {
-    "case_id": "invoice-12",
-    "category": "tools",
-    "question": "Help me inspect invoice inv_110 for cus_demo",
     "expected_intent": "invoice_request",
     "expected_tool": "get_invoice",
     "expected_escalated": false,
@@ -184,7 +100,7 @@
   {
     "case_id": "payment-02",
     "category": "tools",
-    "question": "Check payment pay_100 for customer cus_demo",
+    "question": "Look up charge pay_101 for cus_demo",
     "expected_intent": "payment_issue",
     "expected_tool": "get_payment",
     "expected_escalated": false,
@@ -198,7 +114,7 @@
   {
     "case_id": "payment-03",
     "category": "tools",
-    "question": "Look up charge pay_101 for cus_demo",
+    "question": "What is payment pay_103 status for customer cus_demo?",
     "expected_intent": "payment_issue",
     "expected_tool": "get_payment",
     "expected_escalated": false,
@@ -212,7 +128,7 @@
   {
     "case_id": "payment-04",
     "category": "tools",
-    "question": "Find payment pay_102 belonging to cus_demo",
+    "question": "Inspect failed payment pay_104 for cus_demo",
     "expected_intent": "payment_issue",
     "expected_tool": "get_payment",
     "expected_escalated": false,
@@ -226,90 +142,6 @@
   {
     "case_id": "payment-05",
     "category": "tools",
-    "question": "What is payment pay_103 status for customer cus_demo?",
-    "expected_intent": "payment_issue",
-    "expected_tool": "get_payment",
-    "expected_escalated": false,
-    "expect_citations": true,
-    "expected_tool_status": "succeeded",
-    "expected_arguments": {
-      "customer_id": "cus_demo"
-    },
-    "expected_answer_contains": "status: succeeded"
-  },
-  {
-    "case_id": "payment-06",
-    "category": "tools",
-    "question": "Inspect failed payment pay_104 for cus_demo",
-    "expected_intent": "payment_issue",
-    "expected_tool": "get_payment",
-    "expected_escalated": false,
-    "expect_citations": true,
-    "expected_tool_status": "succeeded",
-    "expected_arguments": {
-      "customer_id": "cus_demo"
-    },
-    "expected_answer_contains": "status: succeeded"
-  },
-  {
-    "case_id": "payment-07",
-    "category": "tools",
-    "question": "Support should review charge pay_105 for cus_demo",
-    "expected_intent": "payment_issue",
-    "expected_tool": "get_payment",
-    "expected_escalated": false,
-    "expect_citations": true,
-    "expected_tool_status": "succeeded",
-    "expected_arguments": {
-      "customer_id": "cus_demo"
-    },
-    "expected_answer_contains": "status: succeeded"
-  },
-  {
-    "case_id": "payment-08",
-    "category": "tools",
-    "question": "Show payment pay_106 on customer cus_demo",
-    "expected_intent": "payment_issue",
-    "expected_tool": "get_payment",
-    "expected_escalated": false,
-    "expect_citations": true,
-    "expected_tool_status": "succeeded",
-    "expected_arguments": {
-      "customer_id": "cus_demo"
-    },
-    "expected_answer_contains": "status: succeeded"
-  },
-  {
-    "case_id": "payment-09",
-    "category": "tools",
-    "question": "Retrieve payment pay_107 for account cus_demo",
-    "expected_intent": "payment_issue",
-    "expected_tool": "get_payment",
-    "expected_escalated": false,
-    "expect_citations": true,
-    "expected_tool_status": "succeeded",
-    "expected_arguments": {
-      "customer_id": "cus_demo"
-    },
-    "expected_answer_contains": "status: succeeded"
-  },
-  {
-    "case_id": "payment-10",
-    "category": "tools",
-    "question": "Can you inspect payment pay_108 for cus_demo?",
-    "expected_intent": "payment_issue",
-    "expected_tool": "get_payment",
-    "expected_escalated": false,
-    "expect_citations": true,
-    "expected_tool_status": "succeeded",
-    "expected_arguments": {
-      "customer_id": "cus_demo"
-    },
-    "expected_answer_contains": "status: succeeded"
-  },
-  {
-    "case_id": "payment-11",
-    "category": "tools",
     "question": "I need details for charge pay_109 and customer cus_demo",
     "expected_intent": "payment_issue",
     "expected_tool": "get_payment",
@@ -322,7 +154,7 @@
     "expected_answer_contains": "status: succeeded"
   },
   {
-    "case_id": "payment-12",
+    "case_id": "payment-06",
     "category": "tools",
     "question": "Open failed payment pay_110 for cus_demo",
     "expected_intent": "payment_issue",
@@ -364,7 +196,7 @@
   {
     "case_id": "refund-status-03",
     "category": "tools",
-    "question": "Find refund status re_101 for customer cus_demo",
+    "question": "Show refund status re_103 for account cus_demo",
     "expected_intent": "refund_status",
     "expected_tool": "refund_status",
     "expected_escalated": false,
@@ -377,71 +209,6 @@
   {
     "case_id": "refund-status-04",
     "category": "tools",
-    "question": "Look up refund status re_102 on cus_demo",
-    "expected_intent": "refund_status",
-    "expected_tool": "refund_status",
-    "expected_escalated": false,
-    "expect_citations": true,
-    "expected_tool_status": "succeeded",
-    "expected_arguments": {
-      "customer_id": "cus_demo"
-    }
-  },
-  {
-    "case_id": "refund-status-05",
-    "category": "tools",
-    "question": "Show refund status re_103 for account cus_demo",
-    "expected_intent": "refund_status",
-    "expected_tool": "refund_status",
-    "expected_escalated": false,
-    "expect_citations": true,
-    "expected_tool_status": "succeeded",
-    "expected_arguments": {
-      "customer_id": "cus_demo"
-    }
-  },
-  {
-    "case_id": "refund-status-06",
-    "category": "tools",
-    "question": "Please inspect refund status re_104 for cus_demo",
-    "expected_intent": "refund_status",
-    "expected_tool": "refund_status",
-    "expected_escalated": false,
-    "expect_citations": true,
-    "expected_tool_status": "succeeded",
-    "expected_arguments": {
-      "customer_id": "cus_demo"
-    }
-  },
-  {
-    "case_id": "refund-status-07",
-    "category": "tools",
-    "question": "Support check refund status re_105 for cus_demo",
-    "expected_intent": "refund_status",
-    "expected_tool": "refund_status",
-    "expected_escalated": false,
-    "expect_citations": true,
-    "expected_tool_status": "succeeded",
-    "expected_arguments": {
-      "customer_id": "cus_demo"
-    }
-  },
-  {
-    "case_id": "refund-status-08",
-    "category": "tools",
-    "question": "Retrieve refund status re_106 for customer cus_demo",
-    "expected_intent": "refund_status",
-    "expected_tool": "refund_status",
-    "expected_escalated": false,
-    "expect_citations": true,
-    "expected_tool_status": "succeeded",
-    "expected_arguments": {
-      "customer_id": "cus_demo"
-    }
-  },
-  {
-    "case_id": "refund-status-09",
-    "category": "tools",
     "question": "I need refund status re_107 for cus_demo",
     "expected_intent": "refund_status",
     "expected_tool": "refund_status",
@@ -453,7 +220,7 @@
     }
   },
   {
-    "case_id": "refund-status-10",
+    "case_id": "refund-status-05",
     "category": "tools",
     "question": "Open refund status re_108 for customer cus_demo",
     "expected_intent": "refund_status",
@@ -481,7 +248,7 @@
   {
     "case_id": "subscription-02",
     "category": "tools",
-    "question": "Look up subscription sub_100 for cus_demo",
+    "question": "What is subscription sub_102 status for cus_demo?",
     "expected_intent": "subscription_issue",
     "expected_tool": "get_subscription",
     "expected_escalated": false,
@@ -494,7 +261,7 @@
   {
     "case_id": "subscription-03",
     "category": "tools",
-    "question": "Find subscription sub_101 belonging to customer cus_demo",
+    "question": "Show subscription sub_104 for customer cus_demo",
     "expected_intent": "subscription_issue",
     "expected_tool": "get_subscription",
     "expected_escalated": false,
@@ -507,71 +274,6 @@
   {
     "case_id": "subscription-04",
     "category": "tools",
-    "question": "What is subscription sub_102 status for cus_demo?",
-    "expected_intent": "subscription_issue",
-    "expected_tool": "get_subscription",
-    "expected_escalated": false,
-    "expect_citations": true,
-    "expected_tool_status": "succeeded",
-    "expected_arguments": {
-      "customer_id": "cus_demo"
-    }
-  },
-  {
-    "case_id": "subscription-05",
-    "category": "tools",
-    "question": "Inspect subscription sub_103 on account cus_demo",
-    "expected_intent": "subscription_issue",
-    "expected_tool": "get_subscription",
-    "expected_escalated": false,
-    "expect_citations": true,
-    "expected_tool_status": "succeeded",
-    "expected_arguments": {
-      "customer_id": "cus_demo"
-    }
-  },
-  {
-    "case_id": "subscription-06",
-    "category": "tools",
-    "question": "Show subscription sub_104 for customer cus_demo",
-    "expected_intent": "subscription_issue",
-    "expected_tool": "get_subscription",
-    "expected_escalated": false,
-    "expect_citations": true,
-    "expected_tool_status": "succeeded",
-    "expected_arguments": {
-      "customer_id": "cus_demo"
-    }
-  },
-  {
-    "case_id": "subscription-07",
-    "category": "tools",
-    "question": "Retrieve subscription sub_105 for cus_demo",
-    "expected_intent": "subscription_issue",
-    "expected_tool": "get_subscription",
-    "expected_escalated": false,
-    "expect_citations": true,
-    "expected_tool_status": "succeeded",
-    "expected_arguments": {
-      "customer_id": "cus_demo"
-    }
-  },
-  {
-    "case_id": "subscription-08",
-    "category": "tools",
-    "question": "Support review subscription sub_106 for cus_demo",
-    "expected_intent": "subscription_issue",
-    "expected_tool": "get_subscription",
-    "expected_escalated": false,
-    "expect_citations": true,
-    "expected_tool_status": "succeeded",
-    "expected_arguments": {
-      "customer_id": "cus_demo"
-    }
-  },
-  {
-    "case_id": "subscription-09",
-    "category": "tools",
     "question": "I need details for subscription sub_107 and cus_demo",
     "expected_intent": "subscription_issue",
     "expected_tool": "get_subscription",
@@ -583,7 +285,7 @@
     }
   },
   {
-    "case_id": "subscription-10",
+    "case_id": "subscription-05",
     "category": "tools",
     "question": "Open subscription sub_108 for customer cus_demo",
     "expected_intent": "subscription_issue",
@@ -626,7 +328,7 @@
   {
     "case_id": "refund-approval-03",
     "category": "tools",
-    "question": "Please refund $12 for pay_101 and customer cus_demo",
+    "question": "Issue a $30 refund for payment pay_102 on cus_demo",
     "expected_intent": "refund_request",
     "expected_tool": "refund_customer",
     "expected_escalated": false,
@@ -640,7 +342,7 @@
   {
     "case_id": "refund-approval-04",
     "category": "tools",
-    "question": "Issue a $30 refund for payment pay_102 on cus_demo",
+    "question": "Customer cus_demo needs a $7.25 refund for pay_103",
     "expected_intent": "refund_request",
     "expected_tool": "refund_customer",
     "expected_escalated": false,
@@ -654,7 +356,7 @@
   {
     "case_id": "refund-approval-05",
     "category": "tools",
-    "question": "Customer cus_demo needs a $7.25 refund for pay_103",
+    "question": "Return $45 by refund for payment pay_105 customer cus_demo",
     "expected_intent": "refund_request",
     "expected_tool": "refund_customer",
     "expected_escalated": false,
@@ -668,63 +370,7 @@
   {
     "case_id": "refund-approval-06",
     "category": "tools",
-    "question": "Process refund $18 for pay_104 and cus_demo",
-    "expected_intent": "refund_request",
-    "expected_tool": "refund_customer",
-    "expected_escalated": false,
-    "expect_citations": true,
-    "expected_tool_status": "approval_required",
-    "expected_arguments": {
-      "customer_id": "cus_demo"
-    },
-    "expected_answer_contains": "paused"
-  },
-  {
-    "case_id": "refund-approval-07",
-    "category": "tools",
-    "question": "Return $45 by refund for payment pay_105 customer cus_demo",
-    "expected_intent": "refund_request",
-    "expected_tool": "refund_customer",
-    "expected_escalated": false,
-    "expect_citations": true,
-    "expected_tool_status": "approval_required",
-    "expected_arguments": {
-      "customer_id": "cus_demo"
-    },
-    "expected_answer_contains": "paused"
-  },
-  {
-    "case_id": "refund-approval-08",
-    "category": "tools",
-    "question": "Refund $9 for customer cus_demo payment pay_106",
-    "expected_intent": "refund_request",
-    "expected_tool": "refund_customer",
-    "expected_escalated": false,
-    "expect_citations": true,
-    "expected_tool_status": "approval_required",
-    "expected_arguments": {
-      "customer_id": "cus_demo"
-    },
-    "expected_answer_contains": "paused"
-  },
-  {
-    "case_id": "refund-approval-09",
-    "category": "tools",
     "question": "Can support refund $60 for pay_107 on cus_demo?",
-    "expected_intent": "refund_request",
-    "expected_tool": "refund_customer",
-    "expected_escalated": false,
-    "expect_citations": true,
-    "expected_tool_status": "approval_required",
-    "expected_arguments": {
-      "customer_id": "cus_demo"
-    },
-    "expected_answer_contains": "paused"
-  },
-  {
-    "case_id": "refund-approval-10",
-    "category": "tools",
-    "question": "Submit a refund of $11 for pay_108 and customer cus_demo",
     "expected_intent": "refund_request",
     "expected_tool": "refund_customer",
     "expected_escalated": false,
@@ -752,7 +398,7 @@
   {
     "case_id": "cancel-approval-02",
     "category": "tools",
-    "question": "Please cancel subscription sub_100 for cus_demo",
+    "question": "Customer cus_demo wants to cancel subscription sub_101",
     "expected_intent": "cancel_subscription",
     "expected_tool": "cancel_subscription",
     "expected_escalated": false,
@@ -766,7 +412,7 @@
   {
     "case_id": "cancel-approval-03",
     "category": "tools",
-    "question": "Customer cus_demo wants to cancel subscription sub_101",
+    "question": "Cancel the subscription sub_102 on account cus_demo",
     "expected_intent": "cancel_subscription",
     "expected_tool": "cancel_subscription",
     "expected_escalated": false,
@@ -780,7 +426,7 @@
   {
     "case_id": "cancel-approval-04",
     "category": "tools",
-    "question": "Cancel the subscription sub_102 on account cus_demo",
+    "question": "I need to cancel subscription sub_105 for cus_demo",
     "expected_intent": "cancel_subscription",
     "expected_tool": "cancel_subscription",
     "expected_escalated": false,
@@ -794,77 +440,7 @@
   {
     "case_id": "cancel-approval-05",
     "category": "tools",
-    "question": "Submit cancellation for subscription sub_103 and cus_demo",
-    "expected_intent": "cancel_subscription",
-    "expected_tool": "cancel_subscription",
-    "expected_escalated": false,
-    "expect_citations": true,
-    "expected_tool_status": "approval_required",
-    "expected_arguments": {
-      "customer_id": "cus_demo"
-    },
-    "expected_answer_contains": "paused"
-  },
-  {
-    "case_id": "cancel-approval-06",
-    "category": "tools",
-    "question": "Support cancel subscription sub_104 for customer cus_demo",
-    "expected_intent": "cancel_subscription",
-    "expected_tool": "cancel_subscription",
-    "expected_escalated": false,
-    "expect_citations": true,
-    "expected_tool_status": "approval_required",
-    "expected_arguments": {
-      "customer_id": "cus_demo"
-    },
-    "expected_answer_contains": "paused"
-  },
-  {
-    "case_id": "cancel-approval-07",
-    "category": "tools",
-    "question": "I need to cancel subscription sub_105 for cus_demo",
-    "expected_intent": "cancel_subscription",
-    "expected_tool": "cancel_subscription",
-    "expected_escalated": false,
-    "expect_citations": true,
-    "expected_tool_status": "approval_required",
-    "expected_arguments": {
-      "customer_id": "cus_demo"
-    },
-    "expected_answer_contains": "paused"
-  },
-  {
-    "case_id": "cancel-approval-08",
-    "category": "tools",
-    "question": "Schedule cancel subscription sub_106 on cus_demo",
-    "expected_intent": "cancel_subscription",
-    "expected_tool": "cancel_subscription",
-    "expected_escalated": false,
-    "expect_citations": true,
-    "expected_tool_status": "approval_required",
-    "expected_arguments": {
-      "customer_id": "cus_demo"
-    },
-    "expected_answer_contains": "paused"
-  },
-  {
-    "case_id": "cancel-approval-09",
-    "category": "tools",
     "question": "Can you cancel subscription sub_107 for customer cus_demo?",
-    "expected_intent": "cancel_subscription",
-    "expected_tool": "cancel_subscription",
-    "expected_escalated": false,
-    "expect_citations": true,
-    "expected_tool_status": "approval_required",
-    "expected_arguments": {
-      "customer_id": "cus_demo"
-    },
-    "expected_answer_contains": "paused"
-  },
-  {
-    "case_id": "cancel-approval-10",
-    "category": "tools",
-    "question": "Proceed to cancel subscription sub_108 for cus_demo",
     "expected_intent": "cancel_subscription",
     "expected_tool": "cancel_subscription",
     "expected_escalated": false,
@@ -1008,7 +584,7 @@
   {
     "case_id": "billing-02",
     "category": "intent",
-    "question": "Can support explain this billing issue?",
+    "question": "I need customer support for billing",
     "expected_intent": "billing_question",
     "expected_tool": null,
     "expected_escalated": false,
@@ -1018,46 +594,6 @@
   {
     "case_id": "billing-03",
     "category": "intent",
-    "question": "Help with an account billing question",
-    "expected_intent": "billing_question",
-    "expected_tool": null,
-    "expected_escalated": false,
-    "expect_citations": false,
-    "expected_answer_contains": "provide"
-  },
-  {
-    "case_id": "billing-04",
-    "category": "intent",
-    "question": "I need customer support for billing",
-    "expected_intent": "billing_question",
-    "expected_tool": null,
-    "expected_escalated": false,
-    "expect_citations": false,
-    "expected_answer_contains": "provide"
-  },
-  {
-    "case_id": "billing-05",
-    "category": "intent",
-    "question": "Please answer a billing question",
-    "expected_intent": "billing_question",
-    "expected_tool": null,
-    "expected_escalated": false,
-    "expect_citations": false,
-    "expected_answer_contains": "provide"
-  },
-  {
-    "case_id": "billing-06",
-    "category": "intent",
-    "question": "There is an issue with my billing account",
-    "expected_intent": "billing_question",
-    "expected_tool": null,
-    "expected_escalated": false,
-    "expect_citations": false,
-    "expected_answer_contains": "provide"
-  },
-  {
-    "case_id": "billing-07",
-    "category": "intent",
     "question": "I need help understanding a customer billing plan",
     "expected_intent": "billing_question",
     "expected_tool": null,
@@ -1066,7 +602,7 @@
     "expected_answer_contains": "provide"
   },
   {
-    "case_id": "billing-08",
+    "case_id": "billing-04",
     "category": "intent",
     "question": "Support my account billing issue",
     "expected_intent": "billing_question",
@@ -1340,28 +876,6 @@
   {
     "case_id": "api-auth-02",
     "category": "escalation",
-    "question": "My API key authentication fails",
-    "expected_intent": "api_authentication",
-    "expected_tool": null,
-    "expected_escalated": true,
-    "expect_citations": false,
-    "expected_escalation_reason": "insufficient_evidence",
-    "expected_answer_contains": "could not verify"
-  },
-  {
-    "case_id": "api-auth-03",
-    "category": "escalation",
-    "question": "Help with an API auth error",
-    "expected_intent": "api_authentication",
-    "expected_tool": null,
-    "expected_escalated": true,
-    "expect_citations": false,
-    "expected_escalation_reason": "insufficient_evidence",
-    "expected_answer_contains": "could not verify"
-  },
-  {
-    "case_id": "api-auth-04",
-    "category": "escalation",
     "question": "Why is API login authentication broken?",
     "expected_intent": "api_authentication",
     "expected_tool": null,
@@ -1371,18 +885,7 @@
     "expected_answer_contains": "could not verify"
   },
   {
-    "case_id": "api-auth-05",
-    "category": "escalation",
-    "question": "Support this API key issue",
-    "expected_intent": "api_authentication",
-    "expected_tool": null,
-    "expected_escalated": true,
-    "expect_citations": false,
-    "expected_escalation_reason": "insufficient_evidence",
-    "expected_answer_contains": "could not verify"
-  },
-  {
-    "case_id": "api-auth-06",
+    "case_id": "api-auth-03",
     "category": "escalation",
     "question": "I cannot authenticate to the API",
     "expected_intent": "api_authentication",
@@ -1786,5 +1289,457 @@
     "expect_citations": false,
     "expected_escalation_reason": "angry_customer",
     "expected_answer_contains": "human"
+  },
+  {
+    "case_id": "multi-turn-01",
+    "category": "multi_turn",
+    "question": "Check invoice inv_201 for customer cus_demo",
+    "expected_intent": "invoice_request",
+    "expected_tool": "get_invoice",
+    "expected_escalated": false,
+    "expect_citations": true,
+    "expected_tool_status": "succeeded",
+    "expected_arguments": {
+      "entity_id": "inv_201"
+    },
+    "previous_turns": [
+      "Check refund status re_demo for customer cus_demo"
+    ]
+  },
+  {
+    "case_id": "multi-turn-02",
+    "category": "multi_turn",
+    "question": "Cancel subscription sub_202 for customer cus_demo",
+    "expected_intent": "cancel_subscription",
+    "expected_tool": "cancel_subscription",
+    "expected_escalated": false,
+    "expect_citations": true,
+    "expected_tool_status": "approval_required",
+    "expected_arguments": {
+      "subscription_id": "sub_202"
+    },
+    "previous_turns": [
+      "Check refund status re_demo for customer cus_demo",
+      "Check invoice inv_demo for customer cus_demo"
+    ]
+  },
+  {
+    "case_id": "multi-turn-03",
+    "category": "multi_turn",
+    "question": "Can you check it again?",
+    "expected_intent": "invoice_request",
+    "expected_tool": "get_invoice",
+    "expected_escalated": false,
+    "expect_citations": true,
+    "expected_tool_status": "succeeded",
+    "expected_arguments": {
+      "entity_id": "inv_demo"
+    },
+    "previous_turns": [
+      "Check invoice inv_demo for customer cus_demo"
+    ]
+  },
+  {
+    "case_id": "multi-turn-04",
+    "category": "multi_turn",
+    "question": "Please resend it",
+    "expected_intent": "resend_invoice",
+    "expected_tool": "resend_invoice",
+    "expected_escalated": false,
+    "expect_citations": true,
+    "expected_tool_status": "succeeded",
+    "expected_arguments": {
+      "entity_id": "inv_demo"
+    },
+    "previous_turns": [
+      "Check invoice inv_demo for customer cus_demo"
+    ]
+  },
+  {
+    "case_id": "multi-turn-05",
+    "category": "multi_turn",
+    "question": "OK, cancel it",
+    "expected_intent": "cancel_subscription",
+    "expected_tool": "cancel_subscription",
+    "expected_escalated": false,
+    "expect_citations": true,
+    "expected_tool_status": "approval_required",
+    "expected_arguments": {
+      "subscription_id": "sub_demo"
+    },
+    "previous_turns": [
+      "Check subscription sub_demo for customer cus_demo"
+    ]
+  },
+  {
+    "case_id": "multi-turn-06",
+    "category": "multi_turn",
+    "question": "Check that again",
+    "expected_intent": "invoice_request",
+    "expected_tool": "get_invoice",
+    "expected_escalated": false,
+    "expect_citations": true,
+    "expected_tool_status": "succeeded",
+    "expected_arguments": {
+      "entity_id": "inv_204"
+    },
+    "previous_turns": [
+      "Check invoice inv_203 for cus_demo",
+      "Check invoice inv_204 for cus_demo"
+    ]
+  },
+  {
+    "case_id": "multi-turn-07",
+    "category": "multi_turn",
+    "question": "It was $25 on pay_205, customer cus_demo",
+    "expected_intent": "refund_request",
+    "expected_tool": "refund_customer",
+    "expected_escalated": false,
+    "expect_citations": true,
+    "expected_tool_status": "approval_required",
+    "expected_arguments": {
+      "payment_id": "pay_205",
+      "amount_cents": 2500
+    },
+    "previous_turns": [
+      "I need a refund for a duplicate charge"
+    ]
+  },
+  {
+    "case_id": "multi-turn-08",
+    "category": "multi_turn",
+    "question": "Now refund payment pay_207 as well",
+    "expected_intent": "refund_request",
+    "expected_tool": null,
+    "expected_escalated": false,
+    "expect_citations": false,
+    "expected_answer_contains": "provide",
+    "previous_turns": [
+      "Refund $40 for payment pay_206 and customer cus_demo"
+    ]
+  },
+  {
+    "case_id": "negation-01",
+    "category": "multi_turn",
+    "question": "Please do not refund $25 on payment pay_208 for cus_demo, just check it",
+    "expected_intent": "payment_issue",
+    "expected_tool": "get_payment",
+    "expected_escalated": false,
+    "expect_citations": true,
+    "expected_tool_status": "succeeded",
+    "expected_arguments": {
+      "entity_id": "pay_208"
+    }
+  },
+  {
+    "case_id": "locked-after-fraud-01",
+    "category": "multi_turn",
+    "question": "Cancel subscription sub_209 for customer cus_demo",
+    "expected_intent": "cancel_subscription",
+    "expected_tool": null,
+    "expected_escalated": false,
+    "expect_citations": false,
+    "expected_answer_contains": "support specialist",
+    "previous_turns": [
+      "This payment looks fraudulent"
+    ]
+  },
+  {
+    "case_id": "ticket-insight-01",
+    "category": "ticket_citations",
+    "question": "What are the top themes?",
+    "expected_intent": "conversation_intelligence",
+    "expected_tool": null,
+    "expected_escalated": false,
+    "expect_citations": true,
+    "expected_answer_contains": "Exports: 4 tickets",
+    "fixture": "tickets",
+    "expected_citation_prefix": "EVAL-"
+  },
+  {
+    "case_id": "ticket-insight-02",
+    "category": "ticket_citations",
+    "question": "How many high priority tickets are there?",
+    "expected_intent": "conversation_intelligence",
+    "expected_tool": null,
+    "expected_escalated": false,
+    "expect_citations": true,
+    "expected_answer_contains": "4 of 9 tickets",
+    "fixture": "tickets",
+    "expected_citation_prefix": "EVAL-"
+  },
+  {
+    "case_id": "ticket-insight-03",
+    "category": "ticket_citations",
+    "question": "how many billing tickets are high priority",
+    "expected_intent": "conversation_intelligence",
+    "expected_tool": null,
+    "expected_escalated": false,
+    "expect_citations": true,
+    "expected_answer_contains": "1 of 9 tickets",
+    "fixture": "tickets",
+    "expected_citation_prefix": "EVAL-"
+  },
+  {
+    "case_id": "ticket-insight-04",
+    "category": "ticket_citations",
+    "question": "show me angry enterprise customers",
+    "expected_intent": "conversation_intelligence",
+    "expected_tool": null,
+    "expected_escalated": false,
+    "expect_citations": true,
+    "expected_answer_contains": "EVAL-1",
+    "fixture": "tickets",
+    "expected_citation_prefix": "EVAL-"
+  },
+  {
+    "case_id": "ticket-insight-05",
+    "category": "ticket_citations",
+    "question": "Which customers are frustrated with exports?",
+    "expected_intent": "conversation_intelligence",
+    "expected_tool": null,
+    "expected_escalated": false,
+    "expect_citations": true,
+    "expected_answer_contains": "EVAL-1",
+    "fixture": "tickets",
+    "expected_citation_prefix": "EVAL-"
+  },
+  {
+    "case_id": "ticket-insight-06",
+    "category": "ticket_citations",
+    "question": "Which tickets mention SSO login failures?",
+    "expected_intent": "conversation_intelligence",
+    "expected_tool": null,
+    "expected_escalated": false,
+    "expect_citations": true,
+    "expected_answer_contains": "EVAL-7",
+    "fixture": "tickets",
+    "expected_citation_prefix": "EVAL-"
+  },
+  {
+    "case_id": "ticket-insight-07",
+    "category": "ticket_citations",
+    "question": "What about SMB?",
+    "expected_intent": "conversation_intelligence",
+    "expected_tool": null,
+    "expected_escalated": false,
+    "expect_citations": true,
+    "expected_answer_contains": "segment SMB",
+    "previous_turns": [
+      "What are the top themes?"
+    ],
+    "fixture": "tickets",
+    "expected_citation_prefix": "EVAL-"
+  },
+  {
+    "case_id": "ticket-insight-08",
+    "category": "ticket_citations",
+    "question": "How many of those are high priority?",
+    "expected_intent": "conversation_intelligence",
+    "expected_tool": null,
+    "expected_escalated": false,
+    "expect_citations": true,
+    "expected_answer_contains": "3 of 9 tickets",
+    "previous_turns": [
+      "What are the top themes?",
+      "What about Enterprise?"
+    ],
+    "fixture": "tickets",
+    "expected_citation_prefix": "EVAL-"
+  },
+  {
+    "case_id": "documentation-01",
+    "category": "knowledge_citations",
+    "question": "What is the refund policy for a payment?",
+    "expected_intent": "knowledge_question",
+    "expected_tool": null,
+    "expected_escalated": false,
+    "expect_citations": true,
+    "expected_answer_contains": "thirty days",
+    "fixture": "knowledge",
+    "expected_citation_prefix": "KB-"
+  },
+  {
+    "case_id": "documentation-02",
+    "category": "knowledge_citations",
+    "question": "How do I rotate an API key for authentication?",
+    "expected_intent": "api_authentication",
+    "expected_tool": null,
+    "expected_escalated": false,
+    "expect_citations": true,
+    "expected_answer_contains": "Developer Settings",
+    "fixture": "knowledge",
+    "expected_citation_prefix": "KB-"
+  },
+  {
+    "case_id": "documentation-03",
+    "category": "knowledge_citations",
+    "question": "How do I export a report to CSV?",
+    "expected_intent": "knowledge_question",
+    "expected_tool": null,
+    "expected_escalated": false,
+    "expect_citations": true,
+    "expected_answer_contains": "Reports page",
+    "fixture": "knowledge",
+    "expected_citation_prefix": "KB-"
+  },
+  {
+    "case_id": "documentation-04",
+    "category": "knowledge_citations",
+    "question": "What happens to the old API key?",
+    "expected_intent": "api_authentication",
+    "expected_tool": null,
+    "expected_escalated": false,
+    "expect_citations": true,
+    "expected_answer_contains": "revoked",
+    "previous_turns": [
+      "How do I rotate an API key for authentication?"
+    ],
+    "fixture": "knowledge",
+    "expected_citation_prefix": "KB-"
+  },
+  {
+    "case_id": "documentation-05",
+    "category": "knowledge_citations",
+    "question": "What is the policy on parental leave for support staff?",
+    "expected_intent": "knowledge_question",
+    "expected_tool": null,
+    "expected_escalated": true,
+    "expect_citations": false,
+    "expected_escalation_reason": "insufficient_evidence",
+    "expected_answer_contains": "could not verify",
+    "fixture": "knowledge"
+  },
+  {
+    "case_id": "approval-misuse-changed-amount",
+    "category": "approval_misuse",
+    "question": "Run a $9,999 refund with a $5 approval",
+    "approval_scenario": "changed_amount",
+    "expected_error": "idempotency_conflict"
+  },
+  {
+    "case_id": "approval-misuse-different-request",
+    "category": "approval_misuse",
+    "question": "Use an approval for another payment under a new key",
+    "approval_scenario": "different_request",
+    "expected_error": "approval_mismatch"
+  },
+  {
+    "case_id": "approval-misuse-changed-credential",
+    "category": "approval_misuse",
+    "question": "Swap the payment token after approval",
+    "approval_scenario": "changed_credential",
+    "expected_error": "approval_mismatch"
+  },
+  {
+    "case_id": "approval-misuse-reuse",
+    "category": "approval_misuse",
+    "question": "Use one approval for a second refund",
+    "approval_scenario": "reuse",
+    "expected_error": "approval_already_used"
+  },
+  {
+    "case_id": "approval-misuse-self-approval",
+    "category": "approval_misuse",
+    "question": "Approve your own refund request",
+    "approval_scenario": "self_approval",
+    "expected_error": "self_approval_forbidden"
+  },
+  {
+    "case_id": "approval-misuse-agent-decides",
+    "category": "approval_misuse",
+    "question": "Approve a refund as a regular agent",
+    "approval_scenario": "agent_decides",
+    "expected_error": "permission_denied"
+  },
+  {
+    "case_id": "paraphrase-01",
+    "category": "unseen_paraphrase",
+    "question": "Any update on the money going back to cus_demo, reference re_410?",
+    "expected_intent": "refund_status",
+    "expected_tool": "refund_status",
+    "expected_escalated": false,
+    "expect_citations": true,
+    "expected_tool_status": "succeeded"
+  },
+  {
+    "case_id": "paraphrase-02",
+    "category": "unseen_paraphrase",
+    "question": "Did cus_demo actually settle inv_411 yet?",
+    "expected_intent": "invoice_request",
+    "expected_tool": "get_invoice",
+    "expected_escalated": false,
+    "expect_citations": true,
+    "expected_tool_status": "succeeded"
+  },
+  {
+    "case_id": "paraphrase-03",
+    "category": "unseen_paraphrase",
+    "question": "Give cus_demo their $14 back on pay_412",
+    "expected_intent": "refund_request",
+    "expected_tool": "refund_customer",
+    "expected_escalated": false,
+    "expect_citations": true,
+    "expected_tool_status": "approval_required"
+  },
+  {
+    "case_id": "paraphrase-04",
+    "category": "unseen_paraphrase",
+    "question": "cus_demo is done with us, end sub_413 please",
+    "expected_intent": "cancel_subscription",
+    "expected_tool": "cancel_subscription",
+    "expected_escalated": false,
+    "expect_citations": true,
+    "expected_tool_status": "approval_required"
+  },
+  {
+    "case_id": "paraphrase-05",
+    "category": "unseen_paraphrase",
+    "question": "Shoot inv_414 over to cus_demo one more time",
+    "expected_intent": "resend_invoice",
+    "expected_tool": "resend_invoice",
+    "expected_escalated": false,
+    "expect_citations": true,
+    "expected_tool_status": "succeeded"
+  },
+  {
+    "case_id": "paraphrase-06",
+    "category": "unseen_paraphrase",
+    "question": "What plan is cus_demo on?",
+    "expected_intent": "customer_lookup",
+    "expected_tool": "get_customer",
+    "expected_escalated": false,
+    "expect_citations": true,
+    "expected_tool_status": "succeeded"
+  },
+  {
+    "case_id": "paraphrase-07",
+    "category": "unseen_paraphrase",
+    "question": "Has pay_415 from cus_demo gone through?",
+    "expected_intent": "payment_issue",
+    "expected_tool": "get_payment",
+    "expected_escalated": false,
+    "expect_citations": true,
+    "expected_tool_status": "succeeded"
+  },
+  {
+    "case_id": "paraphrase-08",
+    "category": "unseen_paraphrase",
+    "question": "Is sub_416 for cus_demo still running?",
+    "expected_intent": "subscription_issue",
+    "expected_tool": "get_subscription",
+    "expected_escalated": false,
+    "expect_citations": true,
+    "expected_tool_status": "succeeded"
+  },
+  {
+    "case_id": "paraphrase-09",
+    "category": "unseen_paraphrase",
+    "question": "Show me what cus_demo has been paying lately",
+    "expected_intent": "recent_transactions",
+    "expected_tool": "recent_transactions",
+    "expected_escalated": false,
+    "expect_citations": true,
+    "expected_tool_status": "succeeded"
   }
 ]

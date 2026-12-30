@@ -8,6 +8,7 @@ from sqlalchemy.orm import Session
 
 from supportsense.db_models import Conversation, Message, Ticket, ToolLog
 from supportsense.models import DashboardResponse
+from supportsense.routing import RETRIEVAL_INTENTS
 
 
 def supervisor_dashboard(session: Session, tenant_id: str) -> DashboardResponse:
@@ -43,7 +44,7 @@ def supervisor_dashboard(session: Session, tenant_id: str) -> DashboardResponse:
         conversation.intent or "unknown"
         for conversation in conversations
         if conversation.outcome == "answered"
-        and conversation.intent in {"api_authentication", "conversation_intelligence"}
+        and conversation.intent in RETRIEVAL_INTENTS
     )
     outcomes = Counter(
         conversation.outcome or "in_progress" for conversation in conversations
